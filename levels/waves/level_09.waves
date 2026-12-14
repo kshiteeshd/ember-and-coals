@@ -1,0 +1,63 @@
+# Level 9: Harvest Ring  (realm II; the Big Top; introduces the Bat (flocks, weak to shock) and the
+# Mongoose (fast, slips out of slows, weak to shock)). Sky drops.
+lives 20
+purse 0
+build 32
+breather 16
+
+wave "The ring"
+  group goblin 8
+  pause reach
+  group wolf 3
+
+wave "Wings in the dusk"         # teach the Bat
+  group gloamling 5
+  pause reach
+  group bat 5
+
+wave "Something in the stubble"  # teach the Mongoose
+  group goblin 6
+  pause reach
+  group mongoose 2
+
+wave "Flocks"                    # test the Bat
+  group bat 8 with duskmoth 1
+  pause half
+  group wolf 4
+  pause reach
+  group duskmoth 3
+
+wave "Darters"                   # test the Mongoose
+  group mongoose 5
+  pause reach
+  group husk 2
+  pause half
+  group mongoose 4
+
+wave "A breath"
+  breather 22
+  group goblin 8 space 44
+
+wave "Elites"
+  group wolf 2 enhanced
+  pause half
+  group goblin 10 with husk 1
+  pause reach
+  group bat 6
+
+wave "From the sky"
+  group mongoose 4 from sky
+  pause reach
+  group husk 1 enhanced
+  pause half
+  group goblin 10 with husk 1
+
+wave "Round the ring"            # signature: Mongooses sprint the ring, a flock cuts across
+  group mongoose 6
+  group bat 10
+  pause half
+  group wolf 5
+  pause reach
+  group goblin 12 with wolf 1 enhanced
+  pause half
+  group duskmoth 4

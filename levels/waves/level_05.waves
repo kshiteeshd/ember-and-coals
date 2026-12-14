@@ -1,0 +1,58 @@
+# Level 5: Bramble Hill  (realm I's boss: Old Bramblehorn). Sky drops. The first enhanced form closes
+# the level: Nightlings (enhanced Gloamlings).
+lives 20
+purse 0
+build 30
+breather 16
+
+wave "Up the hill"
+  group gloamling 5
+  pause reach
+  group skitterling 4
+
+wave "The switchbacks"
+  group thornboar 2
+  pause reach
+  group gloamling 5
+
+wave "Bark on the slope"
+  group husk 2
+  pause half
+  group skitterling 4
+
+wave "From above"
+  group gloamling 5
+  pause reach
+  group skitterling 4 from sky
+
+wave "Thorns"
+  group thornboar 3
+  pause half
+  group husk 2
+  pause reach
+  group gloamling 7
+
+wave "A breath"
+  breather 22
+  group gloamling 5 space 50
+  pause long
+  group skitterling 3
+
+wave "The hill stirs"
+  breather 22                    # a long breath before the boss
+  group husk 2
+  pause half
+  group thornboar 3
+  pause reach
+  group gloamling 7 from sky
+
+wave "The hill wakes"            # signature: the boss with Husks and Thornboar outriders
+  group gloamling 7
+  pause reach
+  group husk 2
+  pause half
+  group elderbramble 1
+  pause half
+  group thornboar 2
+  pause long
+  group gloamling 4 enhanced       # the first Nightlings: a taste of what comes

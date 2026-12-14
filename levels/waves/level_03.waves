@@ -1,0 +1,48 @@
+# Level 3: Orchard Rows  (realm I; a rune mandala on the road; introduces the Skitterling, which weaves
+# across the road and is weak to blasts). Sky drops from wave 5.
+lives 20
+purse 0
+build 30
+breather 16
+
+wave "The rows"
+  group gloamling 5
+  pause reach
+  group gloamling 5
+
+wave "Something quick"           # teach
+  group gloamling 4
+  pause reach
+  group skitterling 2
+
+wave "Weavers"                   # test
+  group skitterling 4
+  pause reach
+  group gloamling 6 with husk 1
+  pause reach
+  group skitterling 4
+
+wave "Bark in the orchard"
+  group husk 2
+  pause half
+  group skitterling 4
+
+wave "Out of the sky"
+  group gloamling 6
+  pause reach
+  group gloamling 5 from sky
+
+wave "A breath"
+  breather 22
+  group gloamling 8 space 46
+
+wave "Between the rows"          # signature: Skitterlings weave through a swarm
+  group gloamling 8 with husk 1
+  pause half
+  group skitterling 5
+  pause half
+  group gloamling 8
+  pause reach
+  group husk 2
+  pause half
+  group skitterling 5 from sky

@@ -1,0 +1,6 @@
+frames 6
+frame 188 171
+pivot 94 142
+shadow 208 100
+shadowpivot 125 29
+texel 1

@@ -1,0 +1,5 @@
+frames 8
+frame 120 160
+pivot 60 128
+shadow 220 112
+shadowpivot 150 30

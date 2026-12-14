@@ -1,0 +1,92 @@
+# Level 90: The Proving Ground  (test only, not on the campaign map; docs/designs/FOLK_ENEMIES.md)
+# Every foe of legend, each first alone with a common escort, then together, then their stronger
+# variants. The balance bots play it held to N plots (EW_PLOTS) and to some towers (EW_TOWERS):
+#   powershell -File tools/proving.ps1
+# Tuned as a mid-campaign level (realm III): the folk are meant to arrive from level 21 on.
+
+lives 20
+purse 600
+build 32
+breather 16
+# (was: tier green; the colour tiers are gone, docs/ENEMIES.md)
+
+wave "Living fire"
+  group gloamling 6 gap 1.0
+  pause 6
+  group ifrit 2 gap 2.5
+
+wave "The magus and his company"
+  group goblin 8 gap 0.7
+  pause 2
+  group magus 1
+  pause 2
+  group goblin 6 gap 0.7
+
+wave "Shadows on the road"
+  group shinobi 5 gap 1.1
+  pause 6
+  group wolf 4 gap 0.9
+
+wave "The brute"
+  group husk 2 gap 3.0
+  pause 6
+  group rakshasa 2 gap 4.0
+
+wave "Serpent-walkers"
+  group elf 4 gap 1.2
+  pause 5
+  group nehebkau 4 gap 1.8
+
+wave "The old man"
+  group yogi 4 gap 2.0
+  pause 5
+  group bat 6 gap 0.7
+
+wave "A breath"
+  group magus 1
+  pause 1
+  group ifrit 2 gap 1.5
+  pause 1
+  group gloamling 8 gap 0.8
+
+wave "All of them"
+  group shinobi 4 gap 1.0
+  pause 4
+  group magus 2 gap 1.0
+  group rakshasa 2 gap 3.0
+  pause 4
+  group nehebkau 3 gap 1.6
+  pause 4
+  group yogi 3 gap 1.8
+
+wave "Blue fire"
+  group azureifrit 3 gap 2.2
+  pause 6
+  group umbralmagus 1
+  group goblin 10 gap 0.6
+
+wave "Crimson and white"
+  group crimsonshinobi 4 gap 1.0
+  pause 6
+  group whiterakshasa 1
+  pause 6
+  group elf 6 gap 1.0
+
+wave "Blood and ember"
+  group bloodnehebkau 3 gap 2.0
+  pause 6
+  group emberyogi 3 gap 2.0
+  pause 4
+  group bat 8 gap 0.6
+
+wave "The legends walk"
+  group umbralmagus 1
+  group crimsonshinobi 3 gap 1.0
+  pause 4
+  group azureifrit 2 gap 2.0
+  pause 4
+  group whiterakshasa 1
+  group umbralmagus 1
+  pause 5
+  group bloodnehebkau 2 gap 2.0
+  group emberyogi 2 gap 2.0

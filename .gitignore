@@ -1,0 +1,34 @@
+# build output
+build/
+.cache/
+compile_commands.json
+*.exe
+*.zip
+dist/
+
+# local state (written by the game)
+progress.txt
+progress.txt.bak*
+settings.cfg
+worldmap.txt
+
+# dev output: screenshots, sweeps, playtests, balance runs
+shots/
+sweep/
+playtests/
+balance.csv
+balance_waves.csv
+proving_raw.txt
+
+# design notes and galleries (kept locally)
+docs/
+
+# archived level edits and waves
+levels/old_edits/
+levels/waves/archive/
+
+# tools and editor settings
+.claude/
+.vscode/
+.idea/
+tools/

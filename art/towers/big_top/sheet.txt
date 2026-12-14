@@ -1,0 +1,8 @@
+perch_l1..l3: 100x150 pivot 24 138 (tops at 81, 95, 107)
+tent: 120x100 pivot 48 68
+pip_balloon / pip_slime: 8 frames x 16 dirs (40x50, pivot 20 42), release frames 4 / 5
+pip_wand: 10 frames x 16 dirs, release 6
+pip_idle_juggle 12, handstand 10, banana 12, tipfez 8, sit 8, scratch 8, backflip 10 (facing the camera)
+lob_balloon / lob_slime: 4 frames 24x24 pivot 12 19
+puddle: 30x20 pivot 15 10
+card: 110x180 pivot 52 140

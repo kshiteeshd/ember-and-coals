@@ -1,0 +1,54 @@
+# Level 7: Stone Mile  (realm II; the Cinder Mortar; introduces the Goblin: mobs shoulder to shoulder,
+# weak to blasts: the mortar's lesson).
+lives 20
+purse 0
+build 35         # time to try the mortar
+breather 16
+
+wave "The mile"
+  group gloamling 6
+  pause reach
+  group duskmoth 2
+
+wave "Goblins"                   # teach
+  group gloamling 4
+  pause reach
+  group goblin 6
+
+wave "A mob"                     # test
+  group goblin 10
+  pause reach
+  group thornboar 2
+
+wave "Wings and bark"
+  group husk 2
+  group duskmoth 3
+  pause half
+  group goblin 8
+
+wave "The long road"
+  group skitterling 5
+  pause half
+  group goblin 10 with husk 1
+
+wave "A breath"
+  breather 22
+  group goblin 6 space 44
+  pause long
+  group duskmoth 2
+
+wave "Elites"
+  group gloamling 4 enhanced
+  pause reach
+  group goblin 10 with thornboar 1
+  pause half
+  group husk 2
+
+wave "The mob"                   # signature: three crowds, overlapping
+  group goblin 12
+  pause half
+  group goblin 12
+  pause half
+  group goblin 12
+  pause reach
+  group thornboar 3

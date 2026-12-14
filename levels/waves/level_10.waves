@@ -1,0 +1,70 @@
+# Level 10: Eye of the Sweep  (realm II's boss: Bramblehorn Regrown, the enhanced Old Bramblehorn;
+# introduces the Elf, the steady line, weak to blunt blows). Two roads (entry 1).
+lives 20
+purse 0
+build 32
+breather 16
+
+wave "Two roads"
+  group goblin 7
+  pause reach
+  group wolf 3 entry 1
+
+wave "Elves in the grass"        # teach
+  group gloamling 4
+  pause reach
+  group elf 2
+
+wave "The line"                  # test
+  group elf 4
+  pause reach
+  group goblin 9 entry 1
+
+wave "Wings and darts"
+  group bat 7
+  pause half
+  group mongoose 4 entry 1
+
+wave "Iron and fur"
+  group husk 1
+  group wolf 4 entry 1
+  pause half
+  group elf 4
+
+wave "The flock and the pack"
+  group wolf 2 enhanced
+  pause half
+  group bat 9 entry 1
+  pause reach
+  group duskmoth 4
+
+wave "A breath"
+  breather 22
+  group goblin 7 entry alt space 44
+
+wave "The sweep turns"
+  group elf 5
+  pause half
+  group gloamling 5 enhanced entry 1
+  pause reach
+  group thornboar 3
+
+wave "Elites on both roads"
+  breather 22                    # a long breath before the boss
+  group husk 1 enhanced
+  group wolf 1 enhanced entry 1
+  pause half
+  group goblin 10 entry alt with thornboar 1
+  pause reach
+  group elf 5
+
+wave "The regrowth"              # signature: the boss, while Elves hold the road
+  group elf 5
+  pause reach
+  group goblin 10 entry 1 with husk 1 enhanced
+  pause half
+  group elderbramble 1
+  pause half
+  group wolf 5 entry 1
+  pause reach
+  group gloamling 5 enhanced
