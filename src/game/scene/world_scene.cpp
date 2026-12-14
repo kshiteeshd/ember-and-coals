@@ -125,7 +125,7 @@ void WorldScene::finishBoot() {
   cam = { { GetScreenWidth() / 2.f, GetScreenHeight() / 2.f }, camGoal, 0, zoomGoal };
   loadProgress();
   overworld.build(0xE3BE7A11);
-  overworld.setUnlocked(std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);   // dev: EW_ALLOPEN=1 opens every stone
+  overworld.setUnlocked(UNLOCK_ALL || std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);   // dev: EW_ALLOPEN=1 opens every stone
   overworld.setFlawless(stars, 64);
   stamp("overworld");
   screen = startScreen; settingsOpen = startSettings; paused = startPause; modalLevel = startModal; pendingLevel = startPlay; overworld.editing = startEditMap;

@@ -123,7 +123,7 @@ void label(const char* s, float x, float cy, int size, Color c, int align, bool 
 
 void rule(float cx, float y, float tw, float alpha) {
   const int p = P();
-  const Color c = { 240, 194, 122, (unsigned char)(160 * alpha) };
+  const Color c = { ui::GILT.r, ui::GILT.g, ui::GILT.b, (unsigned char)(160 * alpha) };   // gilt, or moonlit in the dark world
   for (float x = cx - tw / 2 - 120; x < cx - tw / 2 - 24; x += 3 * p) DrawRectangle((int)snap(x), (int)snap(y + 12), 2 * p, p, c);
   for (float x = cx + tw / 2 + 24; x < cx + tw / 2 + 120; x += 3 * p) DrawRectangle((int)snap(x), (int)snap(y + 12), 2 * p, p, c);
 }
@@ -566,6 +566,30 @@ float pips(float x, float y, int n, int base, int extra, Color c) {
     if (lit) { DrawRectangle((int)px + p, (int)y + p, 3 * p, p, mix(f, WHITE, 0.35f)); DrawRectangle((int)px + p, (int)y + 3 * p, 3 * p, p, mix(f, BLACK, 0.25f)); }
   }
   return x + n * 6 * p;
+}
+
+float meter(float x, float cy, float base, float now, Color c, int cells) {
+  const int p = P(), cw = 6, ch = 3;   // a cell: 6 x 3 texels, a texel apart
+  const int total = cells * cw;        // texels of fill across the whole scale
+  x = snap(x);
+  const float y = snap(cy - ch * p / 2.0f);
+  const int fb = (int)std::lround(std::clamp(base, 0.0f, 100.0f) / 100 * total), fn = std::max(fb, (int)std::lround(std::clamp(now, 0.0f, 100.0f) / 100 * total));
+  const Color gilt = ui::GILT, empty = ui::tone({ 52, 40, 36, 255 }, { 44, 42, 58, 255 }), rim = { 10, 7, 8, 220 };
+  for (int i = 0; i < cells; i++) {
+    const float cx = x + i * (cw + 1) * p;
+    DrawRectangle((int)cx - p, (int)y - p, (cw + 2) * p, (ch + 2) * p, rim);
+    DrawRectangle((int)cx, (int)y, cw * p, ch * p, empty);
+    DrawRectangle((int)cx, (int)y, cw * p, p, mix(empty, WHITE, 0.08f));   // the empty cell's faint top: the scale is there
+    for (int k = 0; k < cw; k++) {
+      const int t = i * cw + k;
+      if (t >= fn) break;
+      const Color f = t < fb ? c : gilt;
+      DrawRectangle((int)(cx + k * p), (int)y, p, ch * p, f);
+      DrawRectangle((int)(cx + k * p), (int)y, p, p, mix(f, WHITE, 0.3f));
+      DrawRectangle((int)(cx + k * p), (int)y + (ch - 1) * p, p, p, mix(f, BLACK, 0.25f));
+    }
+  }
+  return cells * (cw + 1) * p - p;
 }
 
 void node(Vector2 c, int state, Color tint, float hot, float t, int p) {

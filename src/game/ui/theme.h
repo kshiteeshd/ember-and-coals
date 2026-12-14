@@ -18,6 +18,8 @@ inline Color GILT = { 240, 194, 122, 255 }, GOLD_DIM = { 138, 108, 72, 255 }, CR
 /** 0 = the light world's UI, 1 = the dark world's; anything between blends them. */
 void setDark(float k);
 float dark();
+/** A colour for the world being looked at: `light` in the light world, `dark` in the dark one, blended between. */
+Color tone(Color light, Color dark);
 void beginFrame();                      // once per frame, before any widget
 /** While on, text is plain type even over wood (for text on inset cards drawn on a panel). */
 void plainText(bool on);

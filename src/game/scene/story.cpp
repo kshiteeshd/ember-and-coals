@@ -81,32 +81,32 @@ void WorldScene::drawStoryCard() {
   auto A = [](Color c, float a) { c.a = (unsigned char)(c.a * a); return c; };
   const float cx = SW / 2, cy = std::round(SH * 0.46f);
   const float veil = in(0);
-  DrawRectangle(0, 0, (int)SW, (int)SH, { 10, 8, 14, (unsigned char)(90 * veil) });
+  DrawRectangle(0, 0, (int)SW, (int)SH, { 10, 8, 16, (unsigned char)(90 * veil) });
   DrawRectangleGradientV(0, (int)(cy - 300), (int)SW, 200, { 10, 8, 14, 0 }, { 10, 8, 14, (unsigned char)(185 * veil) });
   DrawRectangle(0, (int)(cy - 100), (int)SW, 260, { 10, 8, 14, (unsigned char)(185 * veil) });
   DrawRectangleGradientV(0, (int)(cy + 160), (int)SW, 200, { 10, 8, 14, (unsigned char)(185 * veil) }, { 10, 8, 14, 0 });
   const int oldFace = ui::face();
   ui::setFace(-1);
   float a = in(0.2f);
-  ui::text(design->chapter, cx, cy - 150 - 8 * (1 - a), 20, A({ 220, 180, 110, 235 }, a), 1, true);
+  ui::text(design->chapter, cx, cy - 150 - 8 * (1 - a), 20, A(ui::GILT, a), 1, true);
   a = in(0.6f);
-  ui::text(design->name, cx, cy - 116 - 10 * (1 - a), 60, A({ 244, 232, 208, 250 }, a), 1, true);
+  ui::text(design->name, cx, cy - 116 - 10 * (1 - a), 60, A(ui::CREAM, a), 1, true);
   ui::setFace(oldFace);
   a = in(1.0f);
   const float lw = ui::measure(design->realm, 20).x;
-  ui::text(design->realm, cx, cy - 22, 20, A({ 220, 206, 186, 225 }, a), 1);
+  ui::text(design->realm, cx, cy - 22, 20, A(Fade(ui::CREAM, 0.88f), a), 1);
   pui::rule(cx, cy - 22, lw, a);
   a = in(1.5f);
   float y = cy + 40;
   for (auto& r : wrap(std::string("\"") + design->line + "\"", 20, std::min(760.0f, SW - 200))) {
-    ui::text(r.c_str(), cx, y, 20, A({ 236, 224, 202, 235 }, a), 1); y += 28;
+    ui::text(r.c_str(), cx, y, 20, A(Fade(ui::CREAM, 0.92f), a), 1); y += 28;
   }
-  ui::text("Wren", cx, y + 6, 12, A({ 200, 160, 90, 220 }, a), 1);
+  ui::text("Wren", cx, y + 6, 12, A(Fade(ui::GILT, 0.85f), a), 1);
   // the prompt, once all is read in
   a = in(2.2f) * (0.65f + 0.35f * std::sin(storyT * 2.4f));
   const char* go = "Click to begin";
   const float gw = ui::measure(go, 20).x, gy = std::round(SH * 0.82f);
-  ui::text(go, cx, gy, 20, A({ 255, 226, 160, 255 }, a), 1);
+  ui::text(go, cx, gy, 20, A(ui::GILT, a), 1);
   if (a > 0.05f && out >= 1) { pui::flame(cx - gw / 2 - 26, gy + 12, storyT); pui::flame(cx + gw / 2 + 26, gy + 12, storyT + 0.25f); }
   if (storyOut < 0 && storyT > 0.5f && (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))) storyOut = 0;
 }

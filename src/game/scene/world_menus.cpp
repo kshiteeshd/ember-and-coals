@@ -64,7 +64,7 @@ void WorldScene::startCampaign(int n) {
   infiniteCoins = false;
   hero.map = &map; hero.towers = &towers;
   if (const char* hn = std::getenv("EW_HERO")) hero.begin(std::clamp(std::atoi(hn), 0, HEROES - 1), heroPost());   // dev: 0 Maren, 1 Corvin, 2 Ottilie, 3 Gorran
-  else if (meta().owned[meta().hero]) hero.begin(meta().hero, heroPost()); else hero.begin(HERO_MAREN, heroPost());
+  else if (meta().has(meta().hero)) hero.begin(meta().hero, heroPost()); else hero.begin(HERO_MAREN, heroPost());
   if (std::getenv("EW_NOHERO")) hero.clear();   // balance runs without the hero
   aide.clear(); aide.map = &map; aide.towers = &towers;
   if (hero.active && hero.up >= 4) {   // the assistant (IV) starts further up the road
@@ -221,7 +221,7 @@ void WorldScene::drawHud() {
     if (devUi && ui::button({ x - 300, row - 15, 52, 30 }, infiniteCoins ? "Inf" : "Real", infiniteCoins ? ui::Primary : ui::Normal, true, 10)) infiniteCoins = !infiniteCoins;
     x -= 44;
     const float hp = maxLives > 0 ? lives / (float)maxLives : 1;
-    const Color fc = hp > 0.5f ? Color{ 255, 226, 170, 255 } : hp > 0.25f ? Color{ 255, 160, 90, 255 } : Color{ 245, 86, 64, 255 };
+    const Color fc = hp > 0.5f ? ui::CREAM : hp > 0.25f ? Color{ 255, 160, 90, 255 } : Color{ 245, 86, 64, 255 };
     const char* lv = TextFormat("%d", lives);
     pui::label(lv, x, row, 30, fc, 2);
     x -= ui::measure(lv, 30).x + 12 + 7.0f * p;
@@ -233,7 +233,7 @@ void WorldScene::drawHud() {
     const bool fast = app.timeScale > 1.5f;
     const float by = pui::snap(row + 64), bx = SW - pad - 8.0f * p;
     if (pui::iconButton({ bx, by }, pui::G_FFWD, fast, uiT)) app.timeScale = app.timeScale > 3 ? 1.0f : app.timeScale > 1.5f ? 4.0f : 2.0f;
-    if (fast) pui::label(app.timeScale > 3 ? "4x" : "2x", bx - 12.0f * p, by, 20, { 255, 214, 140, 240 }, 2);
+    if (fast) pui::label(app.timeScale > 3 ? "4x" : "2x", bx - 12.0f * p, by, 20, ui::GILT, 2);
     if (pui::iconButton({ bx, pui::snap(by + 22.0f * p) }, pui::G_PAUSE, false, uiT)) paused = true;
   }
   // ---- bottom left: the wave. Its number large, then a pip for every wave: held ones gilt, the one
@@ -244,11 +244,11 @@ void WorldScene::drawHud() {
     const int total = waves.total(), wn = count ? waves.wave + 1 : std::max(1, waves.wave);
     if (won) pui::label("ALL WAVES HELD", pad, base - 46, 30, ui::GILT);
     else {
-      pui::label("WAVE", pad, base - 46, 20, { 220, 180, 110, 230 });
+      pui::label("WAVE", pad, base - 46, 20, Fade(ui::GILT, 0.9f));
       const float ww = ui::measure("WAVE", 20).x + 14;
       const char* n = TextFormat("%d", wn);
       pui::label(n, pad + ww, base - 48, 30, ui::GILT);
-      pui::label(TextFormat("/ %d", total), pad + ww + ui::measure(n, 30).x + 8, base - 46, 20, { 226, 214, 196, 200 });
+      pui::label(TextFormat("/ %d", total), pad + ww + ui::measure(n, 30).x + 8, base - 46, 20, Fade(ui::CREAM, 0.8f));
     }
     float f = 0;   // the current pip's fill
     if (count) f = 1 - std::clamp(waves.countdown / std::max(1.0f, waves.countdownTotal), 0.0f, 1.0f);
@@ -257,12 +257,12 @@ void WorldScene::drawHud() {
     for (int i = 0; i < total; i++) {
       const float x = pad + i * (sz + gap), y = base - sz;
       const bool held = won || i < wn - 1, cur = !won && i == wn - 1;
-      DrawRectangle((int)x - p, (int)y - p, sz + 2 * p, sz + 2 * p, { 20, 14, 12, 200 });   // a dark rim keeps them clear of the grass
-      DrawRectangle((int)x, (int)y, sz, sz, held ? Color{ 255, 206, 120, 255 } : Color{ 70, 56, 48, 230 });
+      DrawRectangle((int)x - p, (int)y - p, sz + 2 * p, sz + 2 * p, ui::tone({ 20, 14, 12, 200 }, { 14, 12, 24, 210 }));   // a dark rim keeps them clear of the grass
+      DrawRectangle((int)x, (int)y, sz, sz, held ? ui::GILT : ui::tone({ 70, 56, 48, 230 }, { 52, 50, 70, 230 }));
       if (cur) {
         const int fh = (int)std::lround(sz * f / p) * p;
         const float pulse = 0.75f + 0.25f * std::sin(uiT * 4);
-        DrawRectangle((int)x, (int)(y + sz - fh), sz, fh, { 240, (unsigned char)(130 * pulse + 20), 80, 255 });
+        DrawRectangle((int)x, (int)(y + sz - fh), sz, fh, ColorBrightness(ui::tone({ 240, 140, 80, 255 }, { 170, 140, 250, 255 }), (pulse - 1) * 0.6f));
       }
     }
   }
@@ -281,7 +281,7 @@ void WorldScene::drawHud() {
         kind = enemyDef(sel->kind).name; name = enemyName(sel->id);
         const Vector2 s = GetWorldToScreen2D(sel->pos, cam);   // a gilt ring at its feet
         const float rx = 13 * cam.zoom;
-        DrawEllipseLines((int)s.x, (int)s.y, rx, rx * 0.69f, { 255, 214, 140, 220 });
+        DrawEllipseLines((int)s.x, (int)s.y, rx, rx * 0.69f, ui::GILT);
         DrawEllipseLines((int)s.x, (int)s.y, rx + 1, rx * 0.69f + 1, { 30, 20, 14, 140 });
       }
     }
@@ -290,8 +290,8 @@ void WorldScene::drawHud() {
       const float w1 = ui::measure(kind, 20).x, w2 = ui::measure(sep, 20).x, w3 = ui::measure(name.c_str(), 20).x;
       float x = std::round(SW / 2 - (w1 + w2 + w3) / 2);
       const float y = pui::snap(SH - pad - 2);
-      pui::label(kind, x, y, 20, { 220, 180, 110, 240 }); x += w1;
-      pui::label(sep, x, y, 20, { 200, 190, 175, 180 }); x += w2;
+      pui::label(kind, x, y, 20, ui::GILT); x += w1;
+      pui::label(sep, x, y, 20, ui::DIM); x += w2;
       pui::label(name.c_str(), x, y, 20, ui::CREAM);
     }
   }
@@ -606,6 +606,7 @@ void WorldScene::drawMapUi() {
     else if (k.id == 1) { if (art.heroes.ok) stand(R.atlas[art.heroes.first[std::clamp(meta().hero, 0, HEROES - 1)] + (int)(uiT * 1.6f) % 2], fh * 0.95f); }   // direction 0: toward the camera
     else { const float eh = fh * 0.66f; enemyPortrait(lore(0).kind, 0, { cx, feet - eh * 0.5f + fh * 0.02f }, eh); }
   }
+  if (live && !overworld.editing) overworld.drawStrip(SW / 2, pui::snap(SH - 36), std::round(std::min(560.0f, SW * 0.38f)));   // the road in one bar, bottom centre
   if (devUi) {
     if (ui::button({ SW / 2 - 80, 20, 160, 46 }, overworld.editing ? "Done" : "Edit map", overworld.editing ? ui::Primary : ui::Normal, live)) overworld.editing = !overworld.editing;
     if (overworld.editing) overworld.drawEditor();
@@ -625,12 +626,12 @@ void WorldScene::drawLevelModal() {
   const float cy = std::round(SH * 0.56f), ty = cy - 22.0f * p - 150;
   const int oldFace = ui::face();
   ui::setFace(-1);
-  ui::text(TextFormat("LEVEL %d", nd.number), SW / 2, ty - 34, 20, { 220, 180, 110, 230 }, 1, true);
-  ui::text(d ? d->name : "The road ends here", SW / 2, ty, 60, { 240, 226, 200, 240 }, 1, true);
+  ui::text(TextFormat("LEVEL %d", nd.number), SW / 2, ty - 34, 20, Fade(ui::GILT, 0.92f), 1, true);
+  ui::text(d ? d->name : "The road ends here", SW / 2, ty, 60, ui::CREAM, 1, true);
   ui::setFace(oldFace);
   const char* land = d ? d->realm : "not built yet";
   const float lw = ui::measure(land, 20).x, ly = ty + 86;
-  ui::text(land, SW / 2, ly, 20, { 220, 206, 186, 220 }, 1);
+  ui::text(land, SW / 2, ly, 20, Fade(ui::CREAM, 0.88f), 1);
   pui::rule(SW / 2, ly, lw);
   if (const int f = d ? stars[nd.number] : 0; f > 0)
     for (int k = 0; k < f; k++) pui::flame(SW / 2 + (k - (f - 1) / 2.0f) * 14.0f * p, ly + 46, uiT + k * 0.3f);
@@ -641,7 +642,7 @@ void WorldScene::drawLevelModal() {
   for (int i = 0; i < n; i++) {
     const Vector2 c = { std::round(SW / 2 + (n == 2 ? (i - 0.5f) * gap : 0)), cy };
     const bool hot = Vector2Distance(GetMousePosition(), c) < 22.0f * p;
-    ui::text(sh[i].name, c.x, cy + 30.0f * p, 20, hot ? Color{ 255, 226, 150, 255 } : Color{ 220, 206, 186, 210 }, 1);
+    ui::text(sh[i].name, c.x, cy + 30.0f * p, 20, hot ? ui::GILT : Fade(ui::CREAM, 0.82f), 1);
     if (pui::roundShield(c, sh[i].g)) { if (i == 0) modalLevel = 0; else { pendingLevel = nd.number; modalLevel = 0; } }
   }
   if (IsKeyPressed(KEY_ENTER)) { if (d) pendingLevel = nd.number; modalLevel = 0; }
@@ -661,7 +662,8 @@ void WorldScene::drawLoading() {
   const float cx = SW / 2, cy = std::round(SH * 0.42f);
   const float breathe = 0.8f + 0.2f * std::sin(uiT * 1.7f) * std::sin(uiT * 0.9f + 1);
   BeginBlendMode(BLEND_ADDITIVE);
-  DrawCircleGradient((int)cx, (int)cy, SH * 0.32f, { (unsigned char)(110 * breathe), (unsigned char)(46 * breathe), 12, 255 }, { 0, 0, 0, 255 });
+  const Color gl = ui::tone({ 110, 46, 12, 255 }, { 62, 44, 110, 255 });   // a hearth's glow, or moonfire in the dark world
+  DrawCircleGradient((int)cx, (int)cy, SH * 0.32f, { (unsigned char)(gl.r * breathe), (unsigned char)(gl.g * breathe), (unsigned char)(gl.b * breathe), 255 }, { 0, 0, 0, 255 });
   EndBlendMode();
   for (int i = 0; i < 18; i++) {   // embers off the flame (each one's path a function of time)
     const float h1 = std::fmod(i * 0.6180339f, 1.0f), h2 = std::fmod(i * 0.4142135f + 0.3f, 1.0f);
@@ -674,10 +676,10 @@ void WorldScene::drawLoading() {
   const int oldFace = ui::face();
   ui::setFace(-1);
   const float ty = cy + 22.0f * px + 30;
-  if (pendingLevel < 0) ui::text("SANDBOX", cx, ty, 30, { 240, 226, 200, 240 }, 1, true);
+  if (pendingLevel < 0) ui::text("SANDBOX", cx, ty, 30, ui::CREAM, 1, true);
   else {
-    ui::text(TextFormat("LEVEL %d", pendingLevel), cx, ty, 20, { 220, 180, 110, 230 }, 1, true);
-    if (d) ui::text(d->name, cx, ty + 30, 30, { 240, 226, 200, 240 }, 1, true);
+    ui::text(TextFormat("LEVEL %d", pendingLevel), cx, ty, 20, Fade(ui::GILT, 0.92f), 1, true);
+    if (d) ui::text(d->name, cx, ty + 30, 30, ui::CREAM, 1, true);
   }
   ui::setFace(oldFace);
   // the coals: twelve in a row, each catching as the painting passes it
@@ -690,15 +692,16 @@ void WorldScene::drawLoading() {
     const float x = rx + i * (cs + gap);
     if (lit > 0) {
       BeginBlendMode(BLEND_ADDITIVE);
-      DrawCircleGradient((int)(x + cs / 2), (int)(ry + cs / 2), cs * 1.8f, { (unsigned char)(90 * glow), (unsigned char)(36 * glow), 8, 255 }, { 0, 0, 0, 255 });
+      const Color cg = ui::tone({ 90, 36, 8, 255 }, { 50, 38, 96, 255 });
+      DrawCircleGradient((int)(x + cs / 2), (int)(ry + cs / 2), cs * 1.8f, { (unsigned char)(cg.r * glow), (unsigned char)(cg.g * glow), (unsigned char)(cg.b * glow), 255 }, { 0, 0, 0, 255 });
       EndBlendMode();
     }
-    const Color dark = { 46, 34, 30, 255 }, hot = { 255, 168, 80, 255 };
+    const Color dark = ui::tone({ 46, 34, 30, 255 }, { 34, 32, 48, 255 }), hot = ui::tone({ 255, 168, 80, 255 }, { 196, 172, 255, 255 });   // coals, or moonstones
     const Color c = { (unsigned char)(dark.r + (hot.r - dark.r) * glow), (unsigned char)(dark.g + (hot.g - dark.g) * glow), (unsigned char)(dark.b + (hot.b - dark.b) * glow), 255 };
     DrawRectangle((int)x, (int)ry, (int)cs, (int)cs, c);
   }
   static const char* WHAT[] = { "Laying the road", "Growing the meadow", "Raising the farmsteads", "Lighting the Heartflame" };
-  ui::text(WHAT[std::min(3, (int)(prog * 4))], cx, ry + cs + 22, 12, { 170, 150, 130, 200 }, 1);
+  ui::text(WHAT[std::min(3, (int)(prog * 4))], cx, ry + cs + 22, 12, ui::DIM, 1);
   loadingShown = true;
 }
 

@@ -63,6 +63,9 @@ void inset(Rectangle r, Color fill = { 18, 12, 12, 210 });
 void parchment(Rectangle r, bool left);
 /** n square pips from (x, y): `base` lit in `c`, then `extra` in bright gold, the rest dark. */
 float pips(float x, float y, int n, int base, int extra, Color c);
+/** A stat on a 1-100 scale in `cells` slim cells (the empty cells show the whole scale): filled texel
+ *  by texel to `base` in `c`, then on to `now` in gilt (what upgrades add). Returns its width. */
+float meter(float x, float cy, float base, float now, Color c, int cells = 10);
 /** A step on an upgrade ladder: state 0 out of reach, 1 the next to buy, 2 bought. */
 void node(Vector2 c, int state, Color tint, float hot, float t, int p = 0);
 /** Colour pictures, centred. */

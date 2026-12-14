@@ -96,6 +96,7 @@ void setDark(float k) {
   DIM = th({ 158, 148, 136, 255 }, { 132, 130, 156, 255 });
 }
 float dark() { return darkK; }
+Color tone(Color light, Color dark) { return lerpc(light, dark, darkK); }
 void plainText(bool on) { plainOn = on; }
 
 void beginFrame() {
@@ -134,7 +135,7 @@ const Font* smooth() {
   }
   return faceFont[curFace].texture.id ? &faceFont[curFace] : nullptr;
 }
-float smoothSize(int size) { return 12.0f * std::max(1, size / 10) * FACES[std::max(0, curFace)].scale; }
+float smoothSize(int size) { return 12.0f * (size >= 14 && size < 20 ? size / 10.0f : (float)std::max(1, size / 10)) * FACES[std::max(0, curFace)].scale; }   // 10 / 20 / 30 as steps; 14-19 between (small body text)
 }
 void setFace(int f) { curFace = std::clamp(f, -1, UI_FACES - 1); }
 int face() { return curFace; }

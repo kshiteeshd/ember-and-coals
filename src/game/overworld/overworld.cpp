@@ -515,10 +515,14 @@ int Overworld::frame(float dt, bool input) {
   t += dt;
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
   Vector2 m = GetMousePosition();
-  // the camera, as in a level: fully out to start, the wheel zooms in up to two whole-pixel steps,
-  // about the cursor; drag (and the keys) pan
+  // the camera: fully out to start; Ctrl + wheel zooms in up to two whole-pixel steps, about the
+  // cursor; the wheel, a drag, the keys and the strip below pan
   const float base = std::max(1.0f, std::floor(SH / MAP_H));
-  const float wheel = input ? GetMouseWheelMove() : 0;
+  // the wheel rolls the map along the road; with Ctrl held it zooms
+  const bool zoomKey = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+  const float wheelRaw = input ? GetMouseWheelMove() : 0;
+  if (wheelRaw != 0 && !zoomKey) { scrollX -= wheelRaw * 140 / std::max(1.0f, scale) * 2; vel = 0; }
+  const float wheel = zoomKey ? wheelRaw : 0;
   if (wheel != 0) {
     const float oldScale = base + zoomStep, ax = scrollX + m.x / oldScale, ay = (m.y - offY) / oldScale;
     zoomStep = std::clamp(zoomStep + (wheel > 0 ? 1 : -1), 0, ZOOM_STEPS);
@@ -755,39 +759,45 @@ void Overworld::render(bool chrome) {
     const bool below = y < 70;
     if (below) y = std::round(p.y + 14 * scale + 8);
     const Rectangle r = { x, y, w, h };
-    const Color glass = { 16, 11, 14, 215 }, rim = { 240, 194, 122, 110 };
+    const Color glass = ui::tone({ 16, 11, 14, 215 }, { 12, 10, 22, 220 }), rim = Fade(ui::GILT, 0.45f);
     const float nx = std::clamp(p.x, x + 16, x + w - 16);
     if (below) DrawTriangle({ nx, y - 7 }, { nx + 7, y + 1 }, { nx - 7, y + 1 }, glass);
     else DrawTriangle({ nx - 7, y + h - 1 }, { nx + 7, y + h - 1 }, { nx, y + h + 7 }, glass);
     DrawRectangleRounded(r, 0.3f, 8, glass);
     DrawRectangleRoundedLinesEx(r, 0.3f, 8, 1.5f, rim);
     const float cx = x + w / 2;
-    ui::text(l1, cx, y + 10, 12, nd.open ? Color{ 230, 186, 112, 240 } : Color{ 150, 140, 130, 220 }, 1);
-    ui::text(l2, cx, y + 28, 20, nd.open ? Color{ 246, 236, 214, 250 } : Color{ 190, 180, 168, 230 }, 1);
+    ui::text(l1, cx, y + 10, 12, nd.open ? ui::GILT : ui::DIM, 1);
+    ui::text(l2, cx, y + 28, 20, nd.open ? ui::CREAM : Fade(ui::CREAM, 0.75f), 1);
     if (!nd.open) {
       const float lx = std::round(cx - lockW / 2);
-      pui::glyph(pui::G_LOCK, lx + 3.0f * pp, y + 66, { 170, 150, 130, 230 }, std::max(1, pp / 2));
-      ui::text("Sealed", lx + 9.0f * pp, y + 59, 12, { 170, 150, 130, 230 });
+      pui::glyph(pui::G_LOCK, lx + 3.0f * pp, y + 66, ui::DIM, std::max(1, pp / 2));
+      ui::text("Sealed", lx + 9.0f * pp, y + 59, 12, ui::DIM);
     }
     ui::setFace(oldFace);
   }
 }
 
 void Overworld::drawStrip(float cx, float y, float w) {
+  // the whole road in one bar: each land a band of its colour, a mark for every stone (lit when
+  // open), and a frame round the part on screen; drag it (or click) to go there
   const float SW = (float)GetScreenWidth();
-  const float h = 12, x0 = std::round(cx - w / 2);
+  const float h = 10, x0 = std::round(cx - w / 2);
   const Color REG[] = { { 134, 180, 92, 255 }, { 194, 182, 94, 255 }, { 75, 115, 66, 255 }, { 140, 178, 140, 255 }, { 112, 125, 132, 255 },
                         { 84, 86, 92, 255 }, { 104, 96, 80, 255 }, { 58, 50, 86, 255 }, { 50, 72, 86, 255 }, { 86, 52, 62, 255 } };
-  ui::panel({ x0 - 12, y - 10, w + 24, h + 20 });
+  const Rectangle back = { x0 - 12, y - 10, w + 24, h + 20 };
+  DrawRectangleRounded(back, 0.5f, 8, ui::tone({ 16, 11, 14, 200 }, { 12, 10, 22, 210 }));
+  DrawRectangleRoundedLinesEx(back, 0.5f, 8, 1.5f, Fade(ui::GILT, 0.4f));
   for (int i = 0; i < (int)regs.size(); i++) {
-    float a = x0 + regs[i].x0 / MAP_W * w, b = x0 + std::min((float)MAP_W, regs[i].x1) / MAP_W * w;
-    DrawRectangle((int)a, (int)y, (int)(b - a) - 2, (int)h, REG[i % 10]);
+    const float a = x0 + regs[i].x0 / MAP_W * w, b = x0 + std::min((float)MAP_W, regs[i].x1) / MAP_W * w;
+    const Color c = regs[i].fogged ? Color{ 60, 58, 70, 255 } : REG[i % 10];
+    DrawRectangle((int)a, (int)y, (int)(b - a) - 1, (int)h, c);
   }
-  for (auto& nd : nodes) DrawRectangle((int)(x0 + nd.pos.x / MAP_W * w) - 1, (int)y + 4, 2, 4, nd.open ? Color{ 255, 226, 150, 255 } : Color{ 40, 36, 40, 200 });
-  float vw = SW / scale / MAP_W * w, vx = x0 + scrollX / MAP_W * w;
+  for (auto& nd : nodes) DrawRectangle((int)(x0 + nd.pos.x / MAP_W * w) - 1, (int)y + 3, 2, 4, nd.open ? ui::CREAM : Color{ 30, 26, 32, 200 });
+  const float vw = SW / scale / MAP_W * w, vx = x0 + scrollX / MAP_W * w;
   DrawRectangleLinesEx({ std::round(vx) - 2, y - 4, std::round(vw) + 4, h + 8 }, 2, ui::GILT);
-  Vector2 m = GetMousePosition();
-  Rectangle hit = { x0, y - 8, w, h + 16 };
+  const Vector2 m = GetMousePosition();
+  const Rectangle hit = { x0, y - 8, w, h + 16 };
+  if (CheckCollisionPointRec(m, hit)) ui::markConsumed();
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(m, hit)) stripDrag = true;
   if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) stripDrag = false;
   if (stripDrag) { scrollX = std::clamp((m.x - x0) / w * MAP_W - SW / scale / 2, 0.0f, std::max(0.0f, MAP_W - SW / scale)); vel = 0; dragging = false; }

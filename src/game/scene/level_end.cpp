@@ -74,7 +74,7 @@ void WorldScene::drawResult() {
       stars[campaignLevel] = std::max(stars[campaignLevel], got);
     }
     unlockedLevel = std::max(unlockedLevel, campaignLevel + 1);
-    overworld.setUnlocked(unlockedLevel);
+    overworld.setUnlocked(UNLOCK_ALL ? (int)overworld.levels().size() : unlockedLevel);
     overworld.setFlawless(stars, 64);
     saveProgress();
   }
@@ -162,7 +162,7 @@ void WorldScene::openSlot(int s, bool fresh) {
   for (int& v : stars) v = 0;
   meta() = Meta{};
   if (fresh) saveProgress(); else loadProgress();
-  overworld.setUnlocked(std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);
+  overworld.setUnlocked(UNLOCK_ALL || std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);
   overworld.setFlawless(stars, 64);
   slotsOpen = false; slotAsk = 0;
   screen = Screen::Map;

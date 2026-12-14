@@ -51,6 +51,9 @@ const UpStep& heroStep(int hero, int step);
 inline float heroUpMul(int up) { return up >= 5 ? 1.5f : up >= 1 ? 1.2f : 1.0f; }
 
 // ---------------------------------------------------------------- the saved state
+/** For now (testing): every map level open and every hero yours. Not saved: turning it off restores the real progress. */
+inline constexpr bool UNLOCK_ALL = true;
+
 struct Meta {
   static constexpr int FIRST_WIN = 1, PER_FLAME = 2;
   int gems = 0;
@@ -59,7 +62,8 @@ struct Meta {
   int towerUp[TOWER_TYPES] = {};    // upgrades bought per tower (0..5)
   int heroUp[HEROES] = {};          // ranks bought per hero (0..5)
   unsigned seen = 0;                // enemy kinds met (bit per EnemyKind): the bestiary opens their pages
-  bool seenSaved = false;           // the save had a "seen" line (else it is filled from the levels won)
+  bool seenSaved = false;
+  bool has(int h) const { return UNLOCK_ALL || owned[h]; }   // the hero is yours           // the save had a "seen" line (else it is filled from the levels won)
   /** Gems for a win: first time, plus the flames above the old best. */
   static int reward(bool firstWin, int oldFlames, int newFlames) { return (firstWin ? FIRST_WIN : 0) + PER_FLAME * (newFlames > oldFlames ? newFlames - oldFlames : 0); }
   /** Gems earned so far by a campaign's best flames (to seed an old save that predates gems). */
