@@ -313,6 +313,11 @@ bool emblem(Glyph g, int x, int y) {
     const bool door = x >= 9 && x <= 12 && y >= 14 && y <= 19;
     return (roof || eave || body || chim) && !door;
   }
+  if (g == G_LEFT) {   // back: an arrow pointing left, a wide head and a thick shaft
+    const float px = x + 0.5f;
+    if (px >= 3 && px <= 11) return std::fabs(fy) <= (px - 3) * 0.95f + 0.6f;
+    return px > 11 && px <= 19 && std::fabs(fy) <= 2.6f;
+  }
   if (g == G_MAP) {   // a map pin: a round head with a hole, tapering to a point on the ground
     const float dx = fx, dy = fy + 3.0f, r = std::sqrt(dx * dx + dy * dy);
     if (r < 2.4f) return false;                                           // the hole
@@ -610,6 +615,51 @@ void coin(float cx, float cy, int p) {
   static const char* C[] = { "...oooooo...", "..orrrrrro..", ".orffssfffro", "orffffsffffr", "orfssssssffr", "orffffsffhfr", "orffffsfhffr", "orfsfssssffr", "orffffsffffr", ".orffssfffro", "..orrrrrro..", "...oooooo..." };
   static const Color PAL[] = { { 58, 30, 12, 255 }, { 180, 112, 34, 255 }, { 232, 180, 70, 255 }, { 150, 86, 24, 255 }, { 255, 244, 190, 255 } };
   art(C, 12, 12, PAL, "orfsh", cx, cy, p);
+}
+
+void heartflame(float cx, float cy, float t, float hp, float flash, int p) {
+  if (p <= 0) p = P();
+  constexpr int W = 13, H = 17;
+  hp = std::clamp(hp, 0.0f, 1.0f);
+  // the shape: a teardrop whose width and tip sway (more toward the top), its heat falling from the
+  // core outward and upward; colours in bands, then a dark outline round whatever is lit
+  signed char cell[H][W];
+  const float height = 0.62f + 0.38f * hp;
+  const float cool = (1 - hp) * 0.22f - flash * 0.25f;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      cell[y][x] = -1;
+      const float u = ((H - 1 - y) + 0.5f) / (H - 1) / height;   // 0 at the base, 1 at the tip
+      if (u > 1 || y == H - 1) continue;
+      const float sway = (std::sin(t * 4.6f + u * 3.8f) * 1.3f + std::sin(t * 7.9f + u * 6.5f) * 0.6f) * u * u;
+      const float half = 0.5f * (W - 2) * std::pow(std::sin(PI * std::pow(u, 0.62f)), 1.15f) * (1 + 0.07f * std::sin(t * 11 + u * 9));
+      const float dx = x + 0.5f - W / 2.0f - sway;
+      if (std::fabs(dx) > half) continue;
+      const float heat = (1 - std::fabs(dx) / half) * (1.05f - u * 0.8f) + 0.07f * std::sin(t * 15 + x * 1.7f + y * 0.9f) - cool;
+      cell[y][x] = heat < 0.16f ? 0 : heat < 0.38f ? 1 : heat < 0.6f ? 2 : heat < 0.8f ? 3 : 4;
+    }
+  static const Color PAL[5] = { { 150, 36, 22, 255 }, { 214, 70, 34, 255 }, { 252, 146, 54, 255 }, { 255, 210, 120, 255 }, { 255, 246, 214, 255 } };
+  const float x0 = snap(cx - W * p / 2.0f), y0 = snap(cy - H * p / 2.0f);
+  // a warm glow behind (brighter when struck)
+  BeginBlendMode(BLEND_ADDITIVE);
+  const float g = (0.45f + 0.25f * hp) * (0.9f + 0.1f * std::sin(t * 6)) + flash * 0.6f;
+  DrawCircleGradient((int)cx, (int)(cy + 2 * p), 14.0f * p, { (unsigned char)(std::min(1.0f, g) * 120), (unsigned char)(std::min(1.0f, g) * 50), 12, 255 }, { 0, 0, 0, 255 });
+  EndBlendMode();
+  auto lit = [&](int x, int y) { return x >= 0 && y >= 0 && x < W && y < H && cell[y][x] >= 0; };
+  for (int y = -1; y <= H; y++)
+    for (int x = -1; x <= W; x++)
+      if (!lit(x, y) && (lit(x - 1, y) || lit(x + 1, y) || lit(x, y - 1) || lit(x, y + 1)))
+        DrawRectangle((int)(x0 + x * p), (int)(y0 + y * p), p, p, { 52, 16, 10, 255 });
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++)
+      if (cell[y][x] >= 0) DrawRectangle((int)(x0 + x * p), (int)(y0 + y * p), p, p, PAL[(int)cell[y][x]]);
+  // sparks shed off the tip, each on its own short loop
+  for (int i = 0; i < 3; i++) {
+    const float ph = std::fmod(t * (0.9f + 0.25f * i) + i * 0.37f, 1.0f);
+    const float sx = cx + std::sin(t * 2 + i * 2.1f) * (2 + 4 * ph) * p + (i - 1) * 2 * p;
+    const float sy = y0 + (H * (1 - height) - 1) * p - ph * 12 * p;
+    DrawRectangle((int)snap(sx), (int)snap(sy), p, p, { 255, (unsigned char)(200 - 80 * ph), 110, (unsigned char)(230 * (1 - ph)) });
+  }
 }
 
 void flame(float cx, float cy, float t, int p) {

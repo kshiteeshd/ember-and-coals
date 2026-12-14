@@ -3,8 +3,10 @@
 // the bottom of the screen, bare on the world like the HUD.
 #include "game/scene/world_scene.h"
 #include "game/ui/theme.h"
+#include "game/ui/pixui.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <string>
 
 namespace ew {
@@ -64,41 +66,49 @@ void WorldScene::drawLines() {
   for (auto& r : rows) { ui::text(r.c_str(), SW / 2, y, 20, { 246, 236, 214, (unsigned char)(255 * a) }, 1); y += 26; }
 }
 
-// Before the first wave: the chapter, the level's name, Wren's line, who is coming. The world is
-// still behind it until Begin.
+// Before the first wave, a title over the still level (no panel): a dark band across the middle,
+// and in it, one after another, the chapter, the level's name large in the pixel type, its land
+// between gilt rules and Wren's line; then a quiet "click to begin" between two small flames. A
+// click (or Enter, Space) lets it fade and the level starts.
 void WorldScene::drawStoryCard() {
   if (!storyCard || !design) return;
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  ui::dim(0.5f);
-  const float w = 760, cx = SW / 2;
-  auto rows = wrap(std::string("\"") + design->line + "\"", 20, w - 120);
-  auto les = wrap(design->lesson, 20, w - 120);
-  const float h = 310 + rows.size() * 28.0f + les.size() * 26.0f;
-  const float x = std::round(cx - w / 2), y = std::round(SH / 2 - h / 2);
-  ui::panel({ x, y, w, h });
-  ui::text(TextFormat("%s  -  %s", design->chapter, design->realm), cx, y + 22, 20, ui::DIM, 1);
-  ui::text(TextFormat("%d.  %s", design->number, design->name), cx, y + 52, 30, ui::GILT, 1);
-  ui::divider(x + 60, y + 100, w - 120);
-  float yy = y + 122;
-  for (auto& r : rows) { ui::text(r.c_str(), cx, yy, 20, ui::CREAM, 1); yy += 28; }
-  ui::text("- Wren", cx, yy + 2, 10, ui::DIM, 1);
-  yy += 34;
-  // who is coming (new ones marked)
-  std::string foes;
-  const LevelPlan pl = planFor(*design);
-  for (EnemyKind k : pl.roster) {
-    bool fresh = std::find(introduced.begin(), introduced.end(), k) == introduced.end();
-    if (!foes.empty()) foes += ",  ";
-    foes += enemyDef(k).name; if (fresh) foes += " (new)";
+  const float dt = GetFrameTime();
+  storyT += dt;
+  if (storyOut >= 0 && (storyOut += dt) > 0.45f) { storyCard = false; storyOut = -1; beat(StoryBeat::Start); return; }
+  const float out = storyOut >= 0 ? 1 - storyOut / 0.45f : 1;
+  auto in = [&](float from) { const float k = std::clamp((storyT - from) / 0.7f, 0.0f, 1.0f); return k * k * (3 - 2 * k) * out; };
+  auto A = [](Color c, float a) { c.a = (unsigned char)(c.a * a); return c; };
+  const float cx = SW / 2, cy = std::round(SH * 0.46f);
+  const float veil = in(0);
+  DrawRectangle(0, 0, (int)SW, (int)SH, { 10, 8, 14, (unsigned char)(90 * veil) });
+  DrawRectangleGradientV(0, (int)(cy - 300), (int)SW, 200, { 10, 8, 14, 0 }, { 10, 8, 14, (unsigned char)(185 * veil) });
+  DrawRectangle(0, (int)(cy - 100), (int)SW, 260, { 10, 8, 14, (unsigned char)(185 * veil) });
+  DrawRectangleGradientV(0, (int)(cy + 160), (int)SW, 200, { 10, 8, 14, (unsigned char)(185 * veil) }, { 10, 8, 14, 0 });
+  const int oldFace = ui::face();
+  ui::setFace(-1);
+  float a = in(0.2f);
+  ui::text(design->chapter, cx, cy - 150 - 8 * (1 - a), 20, A({ 220, 180, 110, 235 }, a), 1, true);
+  a = in(0.6f);
+  ui::text(design->name, cx, cy - 116 - 10 * (1 - a), 60, A({ 244, 232, 208, 250 }, a), 1, true);
+  ui::setFace(oldFace);
+  a = in(1.0f);
+  const float lw = ui::measure(design->realm, 20).x;
+  ui::text(design->realm, cx, cy - 22, 20, A({ 220, 206, 186, 225 }, a), 1);
+  pui::rule(cx, cy - 22, lw, a);
+  a = in(1.5f);
+  float y = cy + 40;
+  for (auto& r : wrap(std::string("\"") + design->line + "\"", 20, std::min(760.0f, SW - 200))) {
+    ui::text(r.c_str(), cx, y, 20, A({ 236, 224, 202, 235 }, a), 1); y += 28;
   }
-  ui::text(TextFormat("Foes:  %s", foes.c_str()), cx, yy, 20, { 240, 206, 150, 255 }, 1);
-  yy += 34;
-  for (auto& r : les) { ui::text(r.c_str(), cx, yy, 20, { 214, 200, 180, 255 }, 1); yy += 26; }
-  const float bw = 240, bh = 52;
-  if (ui::button({ cx - bw / 2, y + h - bh - 24, bw, bh }, "Begin", ui::Primary) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
-    storyCard = false;
-    beat(StoryBeat::Start);
-  }
+  ui::text("Wren", cx, y + 6, 12, A({ 200, 160, 90, 220 }, a), 1);
+  // the prompt, once all is read in
+  a = in(2.2f) * (0.65f + 0.35f * std::sin(storyT * 2.4f));
+  const char* go = "Click to begin";
+  const float gw = ui::measure(go, 20).x, gy = std::round(SH * 0.82f);
+  ui::text(go, cx, gy, 20, A({ 255, 226, 160, 255 }, a), 1);
+  if (a > 0.05f && out >= 1) { pui::flame(cx - gw / 2 - 26, gy + 12, storyT); pui::flame(cx + gw / 2 + 26, gy + 12, storyT + 0.25f); }
+  if (storyOut < 0 && storyT > 0.5f && (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))) storyOut = 0;
 }
 
 } // namespace ew

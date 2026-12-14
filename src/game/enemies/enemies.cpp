@@ -1,3 +1,4 @@
+#include <cctype>
 #include <cstdlib>
 #include "game/ui/theme.h"
 #include "game/enemies/enemies.h"
@@ -7,9 +8,48 @@
 #include "game/world/world_view.h"
 #include "game/fx/particles.h"
 #include <algorithm>
+#include "engine/core/rng.h"
 #include <cmath>
 
 namespace ew {
+
+// Names the way most invented-language names work (and real ones): syllables of an onset, a
+// vowel and an optional coda, onsets and codas drawn from clusters a speaker can say, weighted so
+// plain consonants and short vowels come most. The sounds lean dark and soft (th, sh, v, r, l; few
+// hard stops), fitting creatures of the gloam. A word is built to an exact length by trying
+// syllable runs until one lands on it.
+std::string enemyName(uint32_t id) {
+  struct W { const char* s; int w; };
+  static const W ON[] = { { "", 3 }, { "b", 2 }, { "d", 3 }, { "g", 2 }, { "k", 2 }, { "l", 4 }, { "m", 4 }, { "n", 3 }, { "r", 4 }, { "s", 4 },
+                          { "t", 2 }, { "v", 4 }, { "z", 2 }, { "th", 3 }, { "sh", 3 }, { "gr", 1 }, { "dr", 2 }, { "kr", 1 }, { "vr", 1 },
+                          { "sk", 1 }, { "br", 1 }, { "h", 2 }, { "y", 1 }, { "w", 1 } };
+  static const W NU[] = { { "a", 6 }, { "e", 5 }, { "i", 4 }, { "o", 5 }, { "u", 4 }, { "ae", 1 }, { "ai", 1 }, { "au", 1 }, { "ei", 1 }, { "ou", 1 } };
+  static const W CO[] = { { "", 12 }, { "n", 3 }, { "r", 3 }, { "l", 3 }, { "s", 2 }, { "k", 2 }, { "th", 2 }, { "m", 2 }, { "x", 1 }, { "sh", 1 }, { "sk", 1 } };
+  uint64_t st = hash64(id * 0x9E3779B97F4A7C15ULL + 0x51ED);
+  auto next = [&]() { st = hash64(st + 0x2545F4914F6CDD1DULL); return st; };
+  auto pick = [&](const W* t, int n) { int tot = 0; for (int i = 0; i < n; i++) tot += t[i].w; int r = (int)(next() % tot); for (int i = 0; i < n; i++) { if ((r -= t[i].w) < 0) return t[i].s; } return t[0].s; };
+  auto word = [&](int len) {
+    for (int tries = 0; tries < 60; tries++) {
+      std::string w;
+      bool closed = false;   // the last syllable ended in a consonant: the next starts on a plain one
+      while ((int)w.size() < len) {
+        std::string syl = pick(ON, 24);
+        if (closed) while (syl.size() > 1 || syl.empty()) syl = pick(ON, 24);   // no clusters meeting (no "shsk")
+        else if (!w.empty() && syl.empty()) syl = "r";                       // no two vowels meeting across syllables
+        syl += pick(NU, 10);
+        closed = next() % 3 == 0;
+        if (closed) { const char* c = pick(CO, 11); closed = *c != 0; syl += c; }
+        w += syl;
+      }
+      if ((int)w.size() == len) { w[0] = (char)std::toupper((unsigned char)w[0]); return w; }
+    }
+    std::string w = std::string(pick(ON + 1, 23)) + pick(NU, 5);   // (a short fallback)
+    w[0] = (char)std::toupper((unsigned char)w[0]);
+    return w;
+  };
+  if (next() % 3 == 0) { const int a = 2 + (int)(next() % 4), b = 2 + (int)(next() % 4); return word(a) + " " + word(b); }
+  return word(2 + (int)(next() % 7));
+}
 
 namespace {
 float wrapPi(float a) { while (a > PIF) a -= TAU; while (a < -PIF) a += TAU; return a; }

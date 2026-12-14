@@ -5,7 +5,7 @@
 //     and each has five ranks (L1..L5);
 //   - towers: five upgrades each (L1..L5), bought in order and kept for good.
 // Earning: the first win of a level pays FIRST_WIN; every flame won for the first time pays
-// PER_FLAME (so a level gives at most 2 + 3 x 3 = 11). Replays pay only for flames newly won.
+// PER_FLAME (so a level gives at most 1 + 2 x 3 = 7). Replays pay only for flames newly won.
 // Saved with the campaign (progress.txt: gems, hero, owned, tup, hup, seen). Design: docs/HEROES.md.
 #include "raylib.h"
 #include "game/towers/roster.h"
@@ -52,7 +52,7 @@ inline float heroUpMul(int up) { return up >= 5 ? 1.5f : up >= 1 ? 1.2f : 1.0f; 
 
 // ---------------------------------------------------------------- the saved state
 struct Meta {
-  static constexpr int FIRST_WIN = 2, PER_FLAME = 3;
+  static constexpr int FIRST_WIN = 1, PER_FLAME = 2;
   int gems = 0;
   int hero = HERO_MAREN;            // the hero taken into levels
   bool owned[HEROES] = { true };    // bought (Maren is free)

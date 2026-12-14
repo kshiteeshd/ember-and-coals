@@ -71,7 +71,7 @@ void WorldScene::towerInput() {
   // the hero (H), its assistant (J) and its companion (K): click one to select it, then click the
   // ground to send it (the companion holds that spot; sent onto its hero, it follows again)
   Heroes* units[2] = { &hero, &aide };
-  auto none = [&] { hero.selected = aide.selected = hero.pet.selected = false; menuSite = selTower = -1; };
+  auto none = [&] { hero.selected = aide.selected = hero.pet.selected = false; menuSite = selTower = -1; selEnemy = 0; };
   for (int u = 0; u < 2; u++) if (!units[u]->active || units[u]->down()) units[u]->selected = false;
   if (!hero.petReady()) hero.pet.selected = false;
   for (int u = 0; u < 2; u++) {
@@ -103,6 +103,16 @@ void WorldScene::towerInput() {
     if (h.active && !h.down() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && h.hit(mouseW)) { none(); h.selected = true; return; }
   }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hero.petHit(mouseW)) { none(); hero.pet.selected = true; return; }
+  if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {   // a foe under the hand: select it (its name shows at the bottom)
+    uint32_t best = 0; float bd = 1e9f;
+    for (const Enemy& e : enemies.all()) {
+      if (e.hp <= 0 || e.hidden) continue;
+      const float top = e.pos.y - e.alt - enemyDef(e.kind).height - 4, dx = std::fabs(mouseW.x - e.pos.x);
+      if (dx < 14 && mouseW.y > top && mouseW.y < e.pos.y + 6 && dx < bd) { bd = dx; best = e.id; }
+    }
+    if (best) { none(); selEnemy = best; return; }
+    selEnemy = 0;
+  }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
     if (hoverSite >= 0) {
       int t = towers.onSite(hoverSite);

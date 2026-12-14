@@ -1,3 +1,4 @@
+#include "game/sound.h"
 #include "game/scene/world_scene.h"
 #include "game/art/pix3d.h"
 #include "game/ui/theme.h"
@@ -48,6 +49,8 @@ void WorldScene::onEnter() {
   R.init();
   stamp("renderer init");
   gfx.load("settings.cfg");
+  sound::init(!std::getenv("EW_BG") && !app.capturePath && !bot ? true : std::getenv("EW_SOUND") != nullptr);   // test runs stay silent
+  sound::setVolumes(GfxSettings::level(gfx.musicVol), GfxSettings::level(gfx.fxVol));
   ui::setFace(fontOverride >= -1 ? fontOverride : gfx.uiFont);
   if (gfx.fullscreen && !app.capturePath) app.setFullscreen(true);
   pix3::detail = gfx.detail;   // art detail (test switch): before any art is painted
@@ -122,8 +125,7 @@ void WorldScene::finishBoot() {
   cam = { { GetScreenWidth() / 2.f, GetScreenHeight() / 2.f }, camGoal, 0, zoomGoal };
   loadProgress();
   overworld.build(0xE3BE7A11);
-  unlockedLevel = (int)overworld.levels().size();   // all map stones open during campaign testing
-  overworld.setUnlocked(unlockedLevel);
+  overworld.setUnlocked(std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);   // dev: EW_ALLOPEN=1 opens every stone
   overworld.setFlawless(stars, 64);
   stamp("overworld");
   screen = startScreen; settingsOpen = startSettings; paused = startPause; modalLevel = startModal; pendingLevel = startPlay; overworld.editing = startEditMap;
@@ -406,6 +408,7 @@ void WorldScene::redo() {
 
 // ---------------------------------------------------------------- input
 void WorldScene::frame(float dt) {
+  sound::update(dt);
   if (introOn) {   // the intro plays to the end; the loading carries on behind it
     intro.update(app.capturePath ? 1.0f / 60 : dt);
     if (!intro.finished()) return;
@@ -429,6 +432,14 @@ void WorldScene::frame(float dt) {
   hero.shake = aide.shake = 0;
   shakeAmp *= std::exp(-dt * (shakeHz < 30 ? 4.0f : 9.0f));   // a rumble lingers, a jolt is gone at once
   if (shakeAmp > 0.3f) cam.offset = Vector2Add(cam.offset, { std::sin(uiT * shakeHz * 1.1f) * shakeAmp, std::cos(uiT * shakeHz * 0.83f) * shakeAmp * 0.7f });
+  {   // the music for where we are; the battle layer while a wave is on the road
+    using M = sound::Music;
+    const bool over = levelOver();
+    sound::setMusic(screen == Screen::Home ? M::Home : screen == Screen::Map ? M::Map : over ? M::None : M::Level);
+    if (screen == Screen::Level && world == World::Light) sound::setNature((int)map.biome, fx.night, (int)map.weather);   // the land's own sounds
+    else sound::setNature(-1, 0, 0);
+    sound::setDuck(paused || settingsOpen || over ? 1 : 0);
+  }
   if (IsKeyPressed(KEY_F1)) devUi = !devUi;
   if (IsKeyPressed(KEY_F11) || ((IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT)) && IsKeyPressed(KEY_ENTER))) {
     gfx.fullscreen = !gfx.fullscreen; app.setFullscreen(gfx.fullscreen); gfx.save("settings.cfg");
@@ -461,6 +472,7 @@ void WorldScene::frame(float dt) {
   }
   if (IsKeyPressed(KEY_ESCAPE) && !showLoad) {   // back out of whatever is open
     if (settingsOpen) settingsOpen = false;
+    else if (slotsOpen) { if (slotAsk) slotAsk = 0; else slotsOpen = false; }
     else if (heroesOpen) heroesOpen = false;
     else if (upgradesOpen) upgradesOpen = false;
     else if (bestiaryOpen) bestiaryOpen = false;
@@ -614,6 +626,7 @@ void WorldScene::render(float alpha) {
     const bool blurred = (screen == Screen::Level && (paused || (!editMode && levelOver()))) || (screen == Screen::Map && (heroesOpen || upgradesOpen || bestiaryOpen));
     if (!blurred) releaseBlur();
   }
+  if (const char* dl = std::getenv("EW_LOADING"); dl && !pendingLevel) { pendingLevel = std::atoi(dl); drawLoading(); pendingLevel = 0; return; }   // dev: hold the loading screen (level number) for a capture
   if (pendingLevel) { drawLoading(); return; }
   if (screen == Screen::Home) { drawHome(); if (settingsOpen) drawSettings(); return; }
   if (screen == Screen::Map) { drawMapUi(); if (modalLevel) drawLevelModal(); if (heroesOpen) drawHeroes(); if (upgradesOpen) drawUpgrades(); if (bestiaryOpen) drawBestiary(); if (settingsOpen) drawSettings(); return; }

@@ -1,5 +1,6 @@
 // The front end around the world: title screen, world map chrome, level card, settings, pause menu
 // and the loading card, all drawn with the shared UI kit (game/ui/theme.h).
+#include "game/sound.h"
 #include "game/meta/meta.h"
 #include "game/meta/bestiary.h"
 #include "game/towers/roster.h"
@@ -11,6 +12,7 @@
 #include "game/ui/notify.h"
 #include "engine/core/rng.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cmath>
 #include <string>
@@ -88,7 +90,7 @@ void WorldScene::startCampaign(int n) {
   if (startLives > 0) lives = std::min(maxLives, startLives);
   autoBuild();
   if (startCoins >= 0) { infiniteCoins = false; enemies.embers = startCoins; }
-  storyCard = !bot && (!app.capturePath || forceStory);   // the card first (not for the bot or screenshots)
+  storyCard = !bot && (!app.capturePath || forceStory); storyT = 0; storyOut = -1;   // the card first (not for the bot or screenshots)
   if (!storyCard && !bot) beat(StoryBeat::Start);
   if (bot) botLevelStart();
   if (startEdit && !bot) { editMode = true; storyCard = false; }   // --edit: straight into the editor
@@ -159,7 +161,7 @@ void WorldScene::gameUpdate(float dt) {
       case WaveDirector::Event::NewTier: notify::push(notify::NewEnemy, ev.text, TextFormat("An enhanced %s: %.2gx health", enemyDef(ev.kind).name, tierDef(ev.tier).hp)); break;
       case WaveDirector::Event::Boss: notify::push(notify::Boss, std::string("Boss: ") + ev.text, "It will not stop at the road's end."); break;
       case WaveDirector::Event::Cleared: {
-        int bonus = clearBonus(ev.wave);
+        int bonus = std::max(1, (int)std::lround(clearBonus(ev.wave) * enemies.bountyMul));   // thins with the bounty
         enemies.embers += bonus;
         if (ev.wave + 1 < waves.total()) showWaveBanner(1, ev.wave, TextFormat("+%d embers    the next wave in %ds", bonus, (int)std::ceil(waves.countdownTotal)));
         break; }
@@ -190,7 +192,7 @@ void WorldScene::gameUpdate(float dt) {
 
 // ================================================================ the in-level HUD
 // Minimal and bare on the world: no boards. One thing to each corner: the level (top left), gems and
-// coins with pause and fast forward under them (top right), the Heartflame and the wave (bottom
+// coins and the Heartflame with pause and fast forward under them (top right), the wave (bottom
 // left), the hero (bottom right). A faint shade in each corner keeps the text clear of the grass.
 void WorldScene::drawHud() {
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight(), pad = 28;
@@ -198,6 +200,9 @@ void WorldScene::drawHud() {
   for (Vector2 c : { Vector2{ 0, 0 }, Vector2{ SW, 0 }, Vector2{ 0, SH }, Vector2{ SW, SH } })   // soft corner shades
     DrawCircleGradient((int)c.x, (int)c.y, 300, { 10, 8, 14, 96 }, { 10, 8, 14, 0 });
   const float row = pui::snap(pad + 18);   // the top row's centre line
+  // the HUD's words and numbers are in the game's pixel type
+  const int oldFace = ui::face();
+  ui::setFace(-1);
   // ---- top left: the level
   if (campaignLevel) {
     const char* num = TextFormat("%d", campaignLevel);
@@ -206,56 +211,91 @@ void WorldScene::drawHud() {
     DrawRectangle((int)pui::snap(pad + nw + 14), (int)pui::snap(row - 5 * p), p, 10 * p, { 246, 236, 214, 120 });
     pui::label(design ? design->name : "", pad + nw + 30, row, 30, ui::CREAM);
   } else pui::label(TextFormat("Sandbox   %d foes", enemies.count()), pad, row, 30, ui::CREAM);
-  // ---- top right: gems and coins
+  // ---- top right: the coins, and the Heartflame beside them (gems belong to the map's screens)
   {
     float x = SW - pad;
     const char* coins = infiniteCoins ? "INF" : TextFormat("%d", enemies.embers);
     pui::label(coins, x, row, 30, ui::GILT, 2);
     x -= ui::measure(coins, 30).x + 26;
     pui::coin(x, row);
-    x -= 52;
-    const char* gems = TextFormat("%d", meta().gems);
-    pui::label(gems, x, row, 30, { 170, 226, 255, 255 }, 2);
-    x -= ui::measure(gems, 30).x + 26;
-    pui::gem(x, row);
-    if (devUi && ui::button({ x - 90, row - 15, 52, 30 }, infiniteCoins ? "Inf" : "Real", infiniteCoins ? ui::Primary : ui::Normal, true, 10)) infiniteCoins = !infiniteCoins;
+    if (devUi && ui::button({ x - 300, row - 15, 52, 30 }, infiniteCoins ? "Inf" : "Real", infiniteCoins ? ui::Primary : ui::Normal, true, 10)) infiniteCoins = !infiniteCoins;
+    x -= 44;
+    const float hp = maxLives > 0 ? lives / (float)maxLives : 1;
+    const Color fc = hp > 0.5f ? Color{ 255, 226, 170, 255 } : hp > 0.25f ? Color{ 255, 160, 90, 255 } : Color{ 245, 86, 64, 255 };
+    const char* lv = TextFormat("%d", lives);
+    pui::label(lv, x, row, 30, fc, 2);
+    x -= ui::measure(lv, 30).x + 12 + 7.0f * p;
+    pui::heartflame(x, row - 2 * p, uiT, hp, heartFlash);
   }
-  // ---- under them: fast forward (one click: double speed; again: normal) and pause
+  // ---- under them: fast forward (each click a step: normal, 2x, 4x, then normal again; the speed
+  // shows beside it), and pause below it
   {
     const bool fast = app.timeScale > 1.5f;
-    const float by = pui::snap(row + 64);
-    if (pui::iconButton({ SW - pad - 8.0f * p, by }, pui::G_FFWD, fast, uiT)) app.timeScale = fast ? 1.0f : 2.0f;
-    if (pui::iconButton({ SW - pad - 30.0f * p, by }, pui::G_PAUSE, false, uiT)) paused = true;
+    const float by = pui::snap(row + 64), bx = SW - pad - 8.0f * p;
+    if (pui::iconButton({ bx, by }, pui::G_FFWD, fast, uiT)) app.timeScale = app.timeScale > 3 ? 1.0f : app.timeScale > 1.5f ? 4.0f : 2.0f;
+    if (fast) pui::label(app.timeScale > 3 ? "4x" : "2x", bx - 12.0f * p, by, 20, { 255, 214, 140, 240 }, 2);
+    if (pui::iconButton({ bx, pui::snap(by + 22.0f * p) }, pui::G_PAUSE, false, uiT)) paused = true;
   }
-  // ---- bottom left: the Heartflame and the wave
-  {
-    const float cy = pui::snap(SH - pad - 26);
-    const float hp = maxLives > 0 ? lives / (float)maxLives : 1;
-    const Color fc = hp > 0.5f ? Color{ 255, 214, 130, 255 } : hp > 0.25f ? Color{ 255, 150, 80, 255 } : Color{ 245, 80, 64, 255 };
-    pui::flame(pad + 16, cy, uiT);
-    const char* lv = TextFormat("%d", lives);
-    pui::label(lv, pad + 40, cy, 30, fc);
-    float x = pad + 40 + ui::measure(lv, 30).x + 34;
-    if (campaignLevel) {
-      const bool count = waves.state == WaveDirector::State::Countdown, won = waves.state == WaveDirector::State::Won;
-      const int wn = count ? waves.wave + 1 : std::max(1, waves.wave);
-      if (won) { pui::label("ALL WAVES HELD", x, cy, 20, ui::GILT); x += ui::measure("ALL WAVES HELD", 20).x; }
-      else {
-        pui::label("WAVE", x, cy + 2, 20, ui::CREAM);
-        x += ui::measure("WAVE", 20).x + 12;
-        const char* n = TextFormat("%d/%d", wn, waves.total());
-        pui::label(n, x, cy, 30, ui::GILT);
-        x += ui::measure(n, 30).x;
+  // ---- bottom left: the wave. Its number large, then a pip for every wave: held ones gilt, the one
+  // being fought filling with embers as its foes fall, the next glowing in as its countdown runs.
+  if (campaignLevel) {
+    const float base = pui::snap(SH - pad - 6);
+    const bool count = waves.state == WaveDirector::State::Countdown, won = waves.state == WaveDirector::State::Won;
+    const int total = waves.total(), wn = count ? waves.wave + 1 : std::max(1, waves.wave);
+    if (won) pui::label("ALL WAVES HELD", pad, base - 46, 30, ui::GILT);
+    else {
+      pui::label("WAVE", pad, base - 46, 20, { 220, 180, 110, 230 });
+      const float ww = ui::measure("WAVE", 20).x + 14;
+      const char* n = TextFormat("%d", wn);
+      pui::label(n, pad + ww, base - 48, 30, ui::GILT);
+      pui::label(TextFormat("/ %d", total), pad + ww + ui::measure(n, 30).x + 8, base - 46, 20, { 226, 214, 196, 200 });
+    }
+    float f = 0;   // the current pip's fill
+    if (count) f = 1 - std::clamp(waves.countdown / std::max(1.0f, waves.countdownTotal), 0.0f, 1.0f);
+    else if (!won) { int tot = 0; for (int k = 0; k < ENEMY_KINDS; k++) tot += waves.current().count[k]; f = tot ? 1 - std::clamp((enemies.count() + enemies.pending()) / (float)tot, 0.0f, 1.0f) : 0; }
+    const int sz = (total > 12 ? 4 : 6) * p, gap = 2 * p;
+    for (int i = 0; i < total; i++) {
+      const float x = pad + i * (sz + gap), y = base - sz;
+      const bool held = won || i < wn - 1, cur = !won && i == wn - 1;
+      DrawRectangle((int)x - p, (int)y - p, sz + 2 * p, sz + 2 * p, { 20, 14, 12, 200 });   // a dark rim keeps them clear of the grass
+      DrawRectangle((int)x, (int)y, sz, sz, held ? Color{ 255, 206, 120, 255 } : Color{ 70, 56, 48, 230 });
+      if (cur) {
+        const int fh = (int)std::lround(sz * f / p) * p;
+        const float pulse = 0.75f + 0.25f * std::sin(uiT * 4);
+        DrawRectangle((int)x, (int)(y + sz - fh), sz, fh, { 240, (unsigned char)(130 * pulse + 20), 80, 255 });
       }
-      // a hairline under the row: the countdown, or the wave's foes falling
-      float f = 0;
-      if (count) f = std::clamp(waves.countdown / std::max(1.0f, waves.countdownTotal), 0.0f, 1.0f);
-      else if (!won) { int tot = 0; for (int k = 0; k < ENEMY_KINDS; k++) tot += waves.current().count[k]; f = tot ? std::clamp((enemies.count() + enemies.pending()) / (float)tot, 0.0f, 1.0f) : 0; }
-      const float bx = pui::snap(pad), bw = pui::snap(x - pad), by = pui::snap(cy + 26);
-      DrawRectangle((int)bx, (int)by, (int)bw, p, { 246, 236, 214, 60 });
-      DrawRectangle((int)bx, (int)by, (int)pui::snap(bw * f), p, count ? Color{ 255, 206, 120, 230 } : Color{ 232, 120, 86, 230 });
     }
   }
+  // ---- bottom centre, by the edge: what is selected, small. "Kind - name".
+  {
+    const char *kind = nullptr; std::string name;
+    if (!selEnemy && std::getenv("EW_SELENEMY") && !enemies.all().empty()) selEnemy = enemies.all().front().id;   // dev: select a foe for a capture
+    if (hero.selected) { kind = "Hero"; name = heroDef(hero.id).name; }
+    else if (aide.selected) { kind = "Assistant"; name = heroStep(hero.id, 3).name; }
+    else if (hero.pet.selected) { kind = "Companion"; name = heroStep(hero.id, 1).name; }
+    else if (selEnemy) {
+      const Enemy* sel = nullptr;
+      for (const Enemy& e : enemies.all()) if (e.id == selEnemy && e.hp > 0) sel = &e;
+      if (!sel) selEnemy = 0;
+      else {
+        kind = enemyDef(sel->kind).name; name = enemyName(sel->id);
+        const Vector2 s = GetWorldToScreen2D(sel->pos, cam);   // a gilt ring at its feet
+        const float rx = 13 * cam.zoom;
+        DrawEllipseLines((int)s.x, (int)s.y, rx, rx * 0.69f, { 255, 214, 140, 220 });
+        DrawEllipseLines((int)s.x, (int)s.y, rx + 1, rx * 0.69f + 1, { 30, 20, 14, 140 });
+      }
+    }
+    if (kind) {
+      const char* sep = "  -  ";
+      const float w1 = ui::measure(kind, 20).x, w2 = ui::measure(sep, 20).x, w3 = ui::measure(name.c_str(), 20).x;
+      float x = std::round(SW / 2 - (w1 + w2 + w3) / 2);
+      const float y = pui::snap(SH - pad - 2);
+      pui::label(kind, x, y, 20, { 220, 180, 110, 240 }); x += w1;
+      pui::label(sep, x, y, 20, { 200, 190, 175, 180 }); x += w2;
+      pui::label(name.c_str(), x, y, 20, ui::CREAM);
+    }
+  }
+  ui::setFace(oldFace);
   drawHeroPortrait();
 }
 
@@ -436,7 +476,49 @@ void WorldScene::drawHome() {
   ui::text("KEEPERS OF THE HEARTFLAME", tcx - tw / 2, sy, 20, { 232, 214, 182, 230 }, 0);
   pui::rule(tcx, sy, tw);
   // the words
-  if (!settingsOpen) {
+  if (static bool devSlots = std::getenv("EW_SLOTS") != nullptr; devSlots) { devSlots = false; slotsOpen = true; slotAsk = std::atoi(std::getenv("EW_SLOTS")) > 1 ? std::atoi(std::getenv("EW_SLOTS")) - 1 : 0; }   // dev: start with the slots open (2/3/4: a delete asked)
+  if (slotsOpen && !settingsOpen) {
+    // three save slots as cards side by side: a saved game shows how far it got, with Continue and
+    // Delete (which asks first); an empty one offers a new game
+    const float cw = 300, ch = 270, gap = 36, x0 = std::round(tcx - (3 * cw + 2 * gap) / 2), y0 = std::round(std::max(sy + 70, SH * 0.45f));
+    for (int s = 1; s <= 3; s++) {
+      const Rectangle r = { x0 + (s - 1) * (cw + gap), y0, cw, ch };
+      pui::frame(r);
+      const float cx = r.x + cw / 2;
+      pui::label(TextFormat("SLOT %d", s), cx, r.y + 44, 30, { 240, 226, 200, 245 }, 1);
+      int level = 0, flames = 0, gems = 0;
+      bool saved = false;
+      if (std::FILE* f = std::fopen(slotPath(s), "r")) {
+        saved = true;
+        char line[128]; int a, b;
+        while (std::fgets(line, sizeof line, f)) {
+          if (std::sscanf(line, "unlocked %d", &a) == 1) level = a;
+          else if (std::sscanf(line, "stars %d %d", &a, &b) == 2) flames += b;
+          else if (std::sscanf(line, "gems %d", &a) == 1) gems = a;
+        }
+        std::fclose(f);
+      }
+      const Rectangle b1 = { cx - 110, r.y + ch - 112, 220, 44 }, b2 = { cx - 110, r.y + ch - 60, 220, 40 };
+      if (slotAsk == s) {
+        pui::label("Delete this save?", cx, r.y + 110, 20, { 236, 200, 170, 240 }, 1);
+        pui::label("It cannot be undone.", cx, r.y + 138, 12, { 170, 150, 135, 230 }, 1);
+        if (pui::plateButton(b1, "DELETE", pui::OAK, true, 20)) { std::remove(slotPath(s)); slotAsk = 0; }
+        if (pui::plateButton(b2, "KEEP", pui::OAK, true, 20)) slotAsk = 0;
+      } else if (saved) {
+        pui::label(level > 50 ? "All fifty levels" : TextFormat("Level %d", std::max(1, level)), cx, r.y + 100, 20, { 236, 220, 196, 240 }, 1);
+        pui::flame(cx - 60, r.y + 140, uiT);
+        pui::label(TextFormat("%d", flames), cx - 44, r.y + 140, 20, { 255, 214, 150, 240 });
+        pui::gem(cx + 34, r.y + 140);
+        pui::label(TextFormat("%d", gems), cx + 50, r.y + 140, 20, { 200, 226, 240, 240 });
+        if (pui::plateButton(b1, "CONTINUE", pui::EMBER, true, 20)) openSlot(s, false);
+        if (pui::plateButton(b2, "DELETE", pui::OAK, true, 20)) slotAsk = s;
+      } else {
+        pui::label("Empty", cx, r.y + 120, 20, { 150, 140, 130, 220 }, 1);
+        if (pui::plateButton(b1, "NEW GAME", pui::EMBER, true, 20)) openSlot(s, true);
+      }
+    }
+    if (pui::plateButton({ tcx - 80, y0 + ch + 34, 160, 40 }, "BACK", pui::OAK, true, 20)) { slotsOpen = false; slotAsk = 0; }
+  } else if (!settingsOpen) {
     struct Item { const char* label; int size; };
     const Item items[] = { { "PLAY", 50 }, { "SETTINGS", 50 }, { "EXIT", 50 } };   // all large, as Play is; the chosen one grows a step more
     constexpr int N = 3;
@@ -472,7 +554,7 @@ void WorldScene::drawHome() {
       y += h;
     }
     switch (go) {
-      case 0: screen = Screen::Map; break;
+      case 0: slotsOpen = true; slotAsk = 0; break;
       case 1: settingsOpen = true; break;
       case 2: app.quit = true; break;
       default: break;
@@ -531,65 +613,92 @@ void WorldScene::drawMapUi() {
 }
 
 void WorldScene::drawLevelModal() {
+  // As the pause screen: the map under a quiet dark veil, the level's name large in the pixel type,
+  // its land beneath between gilt rules, the flames won, then two shields: Back and Begin.
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  const int p = pui::P();
   const auto& lv = overworld.levels();
   if (modalLevel < 1 || modalLevel > (int)lv.size()) { modalLevel = 0; return; }
   const LevelNode& nd = lv[modalLevel - 1];
-  const Region& rg = overworld.regions()[nd.region];
   const LevelDesign* d = levelDesign(nd.number);
-  ui::dim(0.5f);
-  const float w = 660, h = d ? 414 : 260, x = std::round(SW / 2 - w / 2), y = std::round(SH / 2 - h / 2), cx = x + w / 2;
-  ui::panel({ x, y, w, h });
-  ui::text(d ? TextFormat("%d.  %s", nd.number, d->name) : TextFormat("LEVEL %d", nd.number), cx, y + 30, 30, ui::GILT, 1);
-  ui::text(d ? d->realm : rg.name, cx, y + 74, 20, ui::CREAM, 1);
-  ui::divider(x + 50, y + 110, w - 100);
-  const float bw = 220, bh = 52, by = y + h - bh - 28;
-  if (!d) {
-    ui::text("This part of the road isn't built yet.", cx, y + 140, 20, ui::DIM, 1);
-    if (ui::button({ cx - bw / 2, by, bw, bh }, "Back") || IsKeyPressed(KEY_ENTER)) modalLevel = 0;
-    return;
+  DrawRectangle(0, 0, (int)SW, (int)SH, { 10, 8, 14, 195 });
+  const float cy = std::round(SH * 0.56f), ty = cy - 22.0f * p - 150;
+  const int oldFace = ui::face();
+  ui::setFace(-1);
+  ui::text(TextFormat("LEVEL %d", nd.number), SW / 2, ty - 34, 20, { 220, 180, 110, 230 }, 1, true);
+  ui::text(d ? d->name : "The road ends here", SW / 2, ty, 60, { 240, 226, 200, 240 }, 1, true);
+  ui::setFace(oldFace);
+  const char* land = d ? d->realm : "not built yet";
+  const float lw = ui::measure(land, 20).x, ly = ty + 86;
+  ui::text(land, SW / 2, ly, 20, { 220, 206, 186, 220 }, 1);
+  pui::rule(SW / 2, ly, lw);
+  if (const int f = d ? stars[nd.number] : 0; f > 0)
+    for (int k = 0; k < f; k++) pui::flame(SW / 2 + (k - (f - 1) / 2.0f) * 14.0f * p, ly + 46, uiT + k * 0.3f);
+  const float gap = 56.0f * p;
+  struct S { pui::Glyph g; const char* name; };
+  const S sh[2] = { { pui::G_LEFT, "Back" }, { pui::G_PLAY, "Begin" } };
+  const int n = d ? 2 : 1;
+  for (int i = 0; i < n; i++) {
+    const Vector2 c = { std::round(SW / 2 + (n == 2 ? (i - 0.5f) * gap : 0)), cy };
+    const bool hot = Vector2Distance(GetMousePosition(), c) < 22.0f * p;
+    ui::text(sh[i].name, c.x, cy + 30.0f * p, 20, hot ? Color{ 255, 226, 150, 255 } : Color{ 220, 206, 186, 210 }, 1);
+    if (pui::roundShield(c, sh[i].g)) { if (i == 0) modalLevel = 0; else { pendingLevel = nd.number; modalLevel = 0; } }
   }
-  std::string foes;
-  for (EnemyKind k : planFor(*d).roster) { if (!foes.empty()) foes += ", "; foes += enemyDef(k).name; }
-  struct Row { const char* k; std::string v; };
-  const Row rows[] = {
-    { "Foes", foes },
-    { "Waves", TextFormat("%d", (int)d->waves.size()) },
-    { "Plots", TextFormat("%d", (int)d->layout.plots.size()) },
-    { "Towers", [&] { std::string s; for (int t = 0; t < TOWER_TYPES; t++) if (towerInfo(t).unlock <= nd.number) { if (!s.empty()) s += ", "; s += towerInfo(t).name; } return s; }() },
-    { "Best", stars[nd.number] > 0 ? TextFormat("%d of 3 flames", stars[nd.number]) : nd.number < unlockedLevel ? std::string("won, no flames (keep 9+ Heartflame)") : std::string("not yet won") },
-  };
-  float ry = y + 130;
-  for (const Row& r : rows) { ui::text(r.k, x + 56, ry, 20, ui::DIM); ui::text(r.v.c_str(), x + 180, ry, 20, ui::CREAM); ry += 34; }
-  if (ui::button({ x + 50, by, bw, bh }, "Back")) modalLevel = 0;
-  if (ui::button({ x + w - 50 - bw, by, bw, bh }, "Begin", ui::Primary) || IsKeyPressed(KEY_ENTER)) { pendingLevel = nd.number; modalLevel = 0; }
+  if (IsKeyPressed(KEY_ENTER)) { if (d) pendingLevel = nd.number; modalLevel = 0; }
 }
 
 void WorldScene::drawLoading() {
+  // A quiet hearth while the level is painted: the map sinks into the dark, one flame burns in the
+  // middle in a breathing glow with embers rising off it, the level's name beneath, and a row of
+  // coals that catch one by one as the painting goes.
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  const int px = pui::P();
   overworld.render(false);
-  ui::dim(0.6f);
+  DrawRectangle(0, 0, (int)SW, (int)SH, { 8, 6, 10, 225 });
   const auto& lv = overworld.levels();
   const LevelDesign* d = levelDesign(pendingLevel);
   if (pendingLevel >= 1 && pendingLevel <= (int)lv.size()) ui::setDark(Overworld::darknessAt(lv[pendingLevel - 1].pos.x));
-  const char* region = d ? d->name : pendingLevel >= 1 && pendingLevel <= (int)lv.size() ? overworld.regions()[lv[pendingLevel - 1].region].name : "";
-  const float w = 480, h = 196, x = std::round(SW / 2 - w / 2), y = std::round(SH / 2 - h / 2);
-  ui::panel({ x, y, w, h });
-  if (pendingLevel < 0) ui::text("SANDBOX", SW / 2, y + 30, 30, ui::GILT, 1);
-  else {
-    ui::text(TextFormat("LEVEL %d", pendingLevel), SW / 2, y + 30, 30, ui::GILT, 1);
-    ui::text(region, SW / 2, y + 74, 20, ui::CREAM, 1);
+  const float cx = SW / 2, cy = std::round(SH * 0.42f);
+  const float breathe = 0.8f + 0.2f * std::sin(uiT * 1.7f) * std::sin(uiT * 0.9f + 1);
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawCircleGradient((int)cx, (int)cy, SH * 0.32f, { (unsigned char)(110 * breathe), (unsigned char)(46 * breathe), 12, 255 }, { 0, 0, 0, 255 });
+  EndBlendMode();
+  for (int i = 0; i < 18; i++) {   // embers off the flame (each one's path a function of time)
+    const float h1 = std::fmod(i * 0.6180339f, 1.0f), h2 = std::fmod(i * 0.4142135f + 0.3f, 1.0f);
+    const float life = SH * (0.18f + 0.14f * h1), k = std::fmod(uiT * (22 + 30 * h2) + h1 * life, life), fade = 1 - k / life;
+    const float x = cx + (h1 - 0.5f) * 50 + std::sin(uiT * (0.7f + h2) + i) * (10 + k * 0.12f);
+    DrawRectangle((int)pui::snap(x), (int)pui::snap(cy - k), h2 > 0.7f ? 2 * px : px, h2 > 0.7f ? 2 * px : px,
+                  h2 > 0.5f ? Color{ 255, 196, 120, (unsigned char)(220 * fade) } : Color{ 240, 110, 60, (unsigned char)(200 * fade) });
   }
-  // progress: how far the ground has been painted, with a small flame riding its end
-  const float p = levelBuilding ? std::clamp(paintProgress(), 0.02f, 1.0f) : 0.02f;
-  const float bw = w - 120, bx = std::round(x + 60), by = std::round(y + 128);
-  DrawRectangle((int)bx, (int)by, (int)bw, 4, { 60, 40, 30, 255 });
-  DrawRectangle((int)bx, (int)by, (int)(bw * p), 4, { 240, 170, 90, 255 });
-  const float fx = std::round(bx + bw * p), fl = 0.5f + 0.5f * std::sin(uiT * 13) * std::sin(uiT * 7.3f);
-  DrawRectangle((int)fx - 3, (int)by - 6, 6, 8, { 255, 190, 100, 255 });
-  DrawRectangle((int)fx - 2, (int)by - 10 - (int)(fl * 3), 4, 5 + (int)(fl * 3), { 255, 226, 150, 255 });
+  pui::heartflame(cx, cy, uiT, 1, 0, 2 * px);   // the HUD's living flame, larger
+  const int oldFace = ui::face();
+  ui::setFace(-1);
+  const float ty = cy + 22.0f * px + 30;
+  if (pendingLevel < 0) ui::text("SANDBOX", cx, ty, 30, { 240, 226, 200, 240 }, 1, true);
+  else {
+    ui::text(TextFormat("LEVEL %d", pendingLevel), cx, ty, 20, { 220, 180, 110, 230 }, 1, true);
+    if (d) ui::text(d->name, cx, ty + 30, 30, { 240, 226, 200, 240 }, 1, true);
+  }
+  ui::setFace(oldFace);
+  // the coals: twelve in a row, each catching as the painting passes it
+  const float prog = std::getenv("EW_LOADING") ? 0.55f : levelBuilding ? std::clamp(paintProgress(), 0.0f, 1.0f) : 0.0f;   // (dev capture: half way)
+  const int N = 12;
+  const float cs = 3.0f * px, gap = 4.0f * px, rowW = N * cs + (N - 1) * gap, rx = std::round(cx - rowW / 2), ry = std::round(ty + 100);
+  for (int i = 0; i < N; i++) {
+    const float lit = std::clamp(prog * N - i, 0.0f, 1.0f);
+    const float glow = lit * (0.8f + 0.2f * std::sin(uiT * 3 + i * 1.3f));
+    const float x = rx + i * (cs + gap);
+    if (lit > 0) {
+      BeginBlendMode(BLEND_ADDITIVE);
+      DrawCircleGradient((int)(x + cs / 2), (int)(ry + cs / 2), cs * 1.8f, { (unsigned char)(90 * glow), (unsigned char)(36 * glow), 8, 255 }, { 0, 0, 0, 255 });
+      EndBlendMode();
+    }
+    const Color dark = { 46, 34, 30, 255 }, hot = { 255, 168, 80, 255 };
+    const Color c = { (unsigned char)(dark.r + (hot.r - dark.r) * glow), (unsigned char)(dark.g + (hot.g - dark.g) * glow), (unsigned char)(dark.b + (hot.b - dark.b) * glow), 255 };
+    DrawRectangle((int)x, (int)ry, (int)cs, (int)cs, c);
+  }
   static const char* WHAT[] = { "Laying the road", "Growing the meadow", "Raising the farmsteads", "Lighting the Heartflame" };
-  ui::text(WHAT[std::min(3, (int)(p * 4))], SW / 2, by + 20, 10, ui::DIM, 1);
+  ui::text(WHAT[std::min(3, (int)(prog * 4))], cx, ry + cs + 22, 12, { 170, 150, 130, 200 }, 1);
   loadingShown = true;
 }
 
@@ -601,7 +710,7 @@ void WorldScene::drawSettings() {
   const int p = pui::P();
   DrawRectangleGradientV(0, 0, (int)SW, (int)SH, { 10, 8, 14, 200 }, { 18, 12, 10, 225 });
   const float colW = std::min(SW - 80, 720.0f), L = std::round(SW / 2 - colW / 2), R = L + colW;
-  const float rowH = 54, top = std::round(SH / 2 - (9 * rowH + 140) / 2);
+  const float rowH = 50, top = std::round(SH / 2 - (11 * rowH + 150) / 2);
   {
     const int oldFace = ui::face();
     ui::setFace(-1);
@@ -659,6 +768,19 @@ void WorldScene::drawSettings() {
       const int cur = *t.v ? 1 : 0, n = row(y, t.n, ONOFF, 2, cur);
       if (n != cur) { *t.v = n == 1; gfx.preset = GfxSettings::Custom; applyGfx(false); }
       y += rowH;
+    }
+    y += 18;
+  }
+  section(y, "SOUND"); y += 40;
+  {
+    static const char* VOL[] = { "Off", "Soft", "Medium", "Full" };
+    const int nm = row(y, "Music", VOL, 4, gfx.musicVol);
+    y += rowH;
+    const int ne = row(y, "Nature", VOL, 4, gfx.fxVol);
+    y += rowH;
+    if (nm != gfx.musicVol || ne != gfx.fxVol) {
+      gfx.musicVol = nm; gfx.fxVol = ne; gfx.save("settings.cfg");
+      sound::setVolumes(GfxSettings::level(nm), GfxSettings::level(ne));
     }
   }
   const char* note = "Quality sets the shadows, reflections, glow, grass and the land around.";

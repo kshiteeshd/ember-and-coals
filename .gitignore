@@ -8,6 +8,7 @@ dist/
 
 # local state (written by the game)
 progress.txt
+save*.txt
 progress.txt.bak*
 settings.cfg
 worldmap.txt

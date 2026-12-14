@@ -36,7 +36,7 @@ struct EconConfig {
   float levelRamp = 0.2f;          // level difficulty: 1 + levelRamp * (level - 1), times the realm cadence
   float crowd = 1.6f;              // curated waves: every group's count times this (the campaign's density)
   float pace = 0.7f;               // curated waves: gaps and pauses times this (tighter = the packs overlap)
-  float tierBounty[5] = { 1.0f, 0.92f, 0.85f, 0.8f, 0.75f };   // kill bounty by curve tier: income thins as the campaign goes on
+  float tierBounty[5] = { 0.75f, 0.92f, 0.85f, 0.8f, 0.75f };  // kill bounty (and wave-clear bonus) by curve tier; the first ten levels pay least: they are easy
   float lateBounty = 0.8f;         // kill bounty in the last third of a level of 9+ waves (no snowball)
   ModeDef modes[3] = { { "Casual", 0.8f, 1.2f, 30 }, { "Normal", 1.0f, 1.0f, 20 }, { "Veteran", 1.2f, 0.85f, 10 } };
 };

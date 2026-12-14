@@ -962,4 +962,6 @@ LevelPlan planFor(const LevelDesign& d) {
   return p;
 }
 
+const char* levelName(int n) { const LevelDesign* d = levelDesign(n); return d ? d->name : nullptr; }
+
 } // namespace ew

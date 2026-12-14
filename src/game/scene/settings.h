@@ -25,7 +25,8 @@ struct GfxSettings {
   bool fullscreen = false;    // borderless fullscreen (F11 / Alt+Enter)
   int surroundings = 2;       // land beyond the play area: 0 plain, 1 some trees, 2 full forests
   int uiFont = 9;             // UI type: -1 pixel, 0..9 the smooth faces (ui::faceName)
-  bool music = true;          // music on (sound is not wired yet: the switch is kept for it)
+  int musicVol = 2, fxVol = 3; // music, nature sounds: 0 off, 1 soft, 2 medium, 3 full
+  static float level(int v) { static const float L[] = { 0, 0.35f, 0.65f, 1 }; return L[std::clamp(v, 0, 3)]; }
 
   void applyPreset(int p) {
     preset = p;
@@ -43,8 +44,8 @@ struct GfxSettings {
   bool save(const char* path) const {
     FILE* f = std::fopen(path, "w");
     if (!f) return false;
-    std::fprintf(f, "preset %d\ndetail %d\npixel %d\nshadows %d\ncontact %d\nbloom %d\ntilt %d\nreflections %d\nweather %d\ntimeofday %d\ncel %d\nparticles %d\ngrass %d\nsurroundings %d\nfullscreen %d\nuifont %d\nmusic %d\n",
-                 preset, detail, pixel, shadows, contact, bloom, tilt, reflections, weather, timeOfDay, cel, particles, grass, surroundings, fullscreen, uiFont, music);
+    std::fprintf(f, "preset %d\ndetail %d\npixel %d\nshadows %d\ncontact %d\nbloom %d\ntilt %d\nreflections %d\nweather %d\ntimeofday %d\ncel %d\nparticles %d\ngrass %d\nsurroundings %d\nfullscreen %d\nuifont %d\nmusicvol %d\nfxvol %d\n",
+                 preset, detail, pixel, shadows, contact, bloom, tilt, reflections, weather, timeOfDay, cel, particles, grass, surroundings, fullscreen, uiFont, musicVol, fxVol);
     std::fclose(f);
     return true;
   }
@@ -59,7 +60,7 @@ struct GfxSettings {
       else if (k == "timeofday") timeOfDay = v; else if (k == "cel") cel = v; else if (k == "particles") particles = v; else if (k == "grass") grass = v;
       else if (k == "surroundings") surroundings = v;
       else if (k == "fullscreen") fullscreen = v;
-      else if (k == "uifont") uiFont = v; else if (k == "music") music = v;
+      else if (k == "uifont") uiFont = v; else if (k == "musicvol") musicVol = std::clamp(v, 0, 3); else if (k == "fxvol") fxVol = std::clamp(v, 0, 3);
     }
     std::fclose(f);
     return true;

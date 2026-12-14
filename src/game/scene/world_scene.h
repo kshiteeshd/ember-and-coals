@@ -2,6 +2,7 @@
 // The world scene: Play mode (explore the level, place lanterns, see the Gloam) and Edit mode
 // (the level editor: draw the road, ponds, paint grass zones, place / scatter / erase every world
 // element in any style, move the Heartflame and the rift, save / load levels).
+#include "game/sound.h"
 #include "game/heroes/heroes.h"
 #include "engine/app.h"
 #include "engine/render/renderer.h"
@@ -30,7 +31,7 @@ void stamp(const char* what);   // EW_TIME=1 startup timing
 class WorldScene : public Scene {
 public:
   explicit WorldScene(App& app) : app(app) {}
-  ~WorldScene() override { if (bootJob.joinable()) bootJob.join(); ground.shutdown(); R.shutdown(); }
+  ~WorldScene() override { if (bootJob.joinable()) bootJob.join(); ground.shutdown(); R.shutdown(); sound::shutdown(); }
   void onEnter() override;
   void update(float dt) override;
   void frame(float realDt) override;
@@ -144,7 +145,14 @@ private:
   // the Heartflame, shown: its colour eases to its health; it flares when struck and dies in smoke
   float heartShown = 1, heartFlash = 0, heartOutT = -1;
   int lastLives = 20;
-  // campaign progress (progress.txt): highest open level and stars per level
+  // campaign progress, in one of three save slots (save1.txt .. save3.txt): highest open level and stars per level.
+  // slot 0: none chosen (dev runs straight into a level or the map), nothing is loaded or saved.
+  int slot = 0;
+  uint32_t selEnemy = 0;   // the foe clicked (its id; 0 none): its name shows at the bottom
+  bool slotsOpen = false;   // the title's slot chooser
+  int slotAsk = 0;          // the slot whose delete waits for a yes
+  static const char* slotPath(int s);
+  void openSlot(int s, bool fresh);   // continue (or start anew in) a slot, then to the map
   int unlockedLevel = 1, stars[64] = {};
   bool resultShown = false;
   int gemsWon = 0;   // gems paid by this win (the result card shows them)
@@ -176,6 +184,7 @@ private:
   // the story in a level (story.cpp): the card before it, spoken lines during it
   const LevelDesign* design = nullptr;      // the designed level being played (nullptr: sandbox)
   bool storyCard = false, saidBuild = false, saidThree = false;
+  float storyT = 0, storyOut = -1;   // the opening title: seconds up; seconds fading out (-1: not leaving)
   std::vector<EnemyKind> introduced;        // kinds met in earlier levels (the card marks new ones)
   struct Line { const char* who; const char* text; float t; };
   std::vector<Line> lines;

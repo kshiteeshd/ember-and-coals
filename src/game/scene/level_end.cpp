@@ -154,8 +154,23 @@ void WorldScene::drawResult() {
   else if (act == 2) screen = Screen::Map;
 }
 
+const char* WorldScene::slotPath(int s) { return TextFormat("save%d.txt", s); }
+
+void WorldScene::openSlot(int s, bool fresh) {
+  slot = s;
+  unlockedLevel = 1;
+  for (int& v : stars) v = 0;
+  meta() = Meta{};
+  if (fresh) saveProgress(); else loadProgress();
+  overworld.setUnlocked(std::getenv("EW_ALLOPEN") ? (int)overworld.levels().size() : unlockedLevel);
+  overworld.setFlawless(stars, 64);
+  slotsOpen = false; slotAsk = 0;
+  screen = Screen::Map;
+}
+
 void WorldScene::loadProgress() {
-  std::FILE* f = std::fopen("progress.txt", "r");
+  if (!slot) return;
+  std::FILE* f = std::fopen(slotPath(slot), "r");
   if (!f) return;
   char line[128];
   int version = 1;
@@ -179,7 +194,8 @@ void WorldScene::loadProgress() {
 }
 
 void WorldScene::saveProgress() {
-  std::FILE* f = std::fopen("progress.txt", "w");
+  if (!slot) return;
+  std::FILE* f = std::fopen(slotPath(slot), "w");
   if (!f) return;
   std::fprintf(f, "version 3\nunlocked %d\n", unlockedLevel);
   for (int i = 1; i < 64; i++) if (stars[i]) std::fprintf(f, "stars %d %d\n", i, stars[i]);

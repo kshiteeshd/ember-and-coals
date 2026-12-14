@@ -69,5 +69,8 @@ void node(Vector2 c, int state, Color tint, float hot, float t, int p = 0);
 void gem(float cx, float cy, unsigned char a = 255, int p = 0);
 void coin(float cx, float cy, int p = 0);
 void flame(float cx, float cy, float t, int p = 0);
+/** The Heartflame in the HUD: a living pixel flame, drawn fresh each frame (it sways, licks and
+ *  sheds sparks). hp 0..1 shrinks and reddens it; flash 0..1 flares it when it is struck. */
+void heartflame(float cx, float cy, float t, float hp, float flash, int p = 0);
 
 } // namespace ew::pui

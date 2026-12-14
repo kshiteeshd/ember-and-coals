@@ -26,13 +26,14 @@ cmake --preset release
 cmake --build --preset release
 ```
 
-The game is `build/release/E&C.exe`. It reads `art/`, `levels/` and `biomes.cfg` from the folder it
-runs in, and writes `progress.txt` and `settings.cfg` there.
+The game is `build/release/E&C.exe`. It reads `art/`, `audio/`, `levels/` and `biomes.cfg` from the folder it
+runs in, and writes its three save slots (`save1.txt` .. `save3.txt`) and `settings.cfg` there.
 
 ## Layout
 ```
 src/engine   loop, RNG, noise, renderer, shaders
 src/game     art kit, world, enemies, towers, heroes, campaign, UI, scenes
 art/         painted tower and enemy strips
+audio/       music and nature sounds (Ogg Vorbis)
 levels/      hand-written waves per level
 ```

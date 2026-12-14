@@ -10,6 +10,7 @@
 #include "game/world/map.h"
 #include "game/fx/fluids.h"
 #include "game/enemies/deaths.h"
+#include <string>
 #include <vector>
 
 namespace ew {
@@ -93,6 +94,10 @@ struct Enemy {
 
 /** A killed enemy, collapsing into ink. */
 struct Corpse { EnemyKind kind; int tier; Vector2 pos; float alt, vz; int dir, frame; float t; };
+
+/** A foe's own name (the same every time for one id): one word of 2-8 letters, or two words of
+ *  2-5 each, built from syllables so it can be said aloud ("Vesk", "Morai", "Drel Uth"). */
+std::string enemyName(uint32_t id);
 
 /** A floating "+N" ember bounty. */
 struct Floater { Vector2 pos; float t; int amount; };

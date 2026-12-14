@@ -1,6 +1,7 @@
 #include "game/overworld/overworld.h"
 #include "game/ui/theme.h"
 #include "game/ui/font.h"
+#include "game/ui/pixui.h"
 #include "engine/core/noise.h"
 #include "engine/core/rng.h"
 #include "raymath.h"
@@ -11,6 +12,8 @@
 #include <cstdlib>
 #include <cstring>
 #include "engine/core/jobs.h"
+
+namespace ew { const char* levelName(int n); }   // campaign.cpp (its header clashes with the map's own names)
 
 namespace ew {
 
@@ -559,6 +562,7 @@ int Overworld::frame(float dt, bool input) {
     float dx = (m.x - s.x) / (12 * scale), dy = (m.y - s.y) / (10 * scale);
     if (input && dx * dx + dy * dy < 1 && !regs[nodes[i].region].fogged) hover = i;
   }
+  if (const char* h = std::getenv("EW_HOVER")) hover = std::clamp(std::atoi(h) - 1, 0, (int)nodes.size() - 1);   // dev: hold a stone's label for a capture
   if (IsKeyPressed(KEY_ENTER)) clicked = 1;
   return clicked;
 }
@@ -733,20 +737,39 @@ void Overworld::render(bool chrome) {
     }
   }
   if (editing) { editOverlay(); return; }
-  // hover card
+  // hover label: dark glass with a warm rim and a notch toward the stone, in the pixel type: the
+  // level's number small and gilt, its name, and for a sealed one a lock
   if (hover >= 0) {
     const LevelNode& nd = nodes[hover];
-    const Region& g = regs[nd.region];
-    const char* l1 = TextFormat("Level %d", nd.number);
-    const char* l2 = nd.open ? "Click to begin" : "Sealed - clear the level before it";
-    float w = std::max(std::max(ui::measure(l1, 20).x, ui::measure(g.name, 10).x), ui::measure(l2, 10).x) + 40, h = 74;
-    Vector2 p = S(nd.pos);
-    float x = std::clamp(p.x - w / 2, 8.0f, SW - w - 8), y = p.y - 14 * scale - h;
-    if (y < 70) y = p.y + 14 * scale;
-    ui::panel({ x, y, w, h });
-    ui::text(l1, x + w / 2, y + 12, 20, nd.open ? ui::GILT : ui::CREAM, 1);
-    ui::text(g.name, x + w / 2, y + 36, 10, ui::DIM, 1);
-    ui::text(l2, x + w / 2, y + 52, 10, nd.open ? ui::CREAM : ui::DIM, 1);
+    const char* named = levelName(nd.number);
+    const int oldFace = ui::face();
+    ui::setFace(-1);
+    const char* l1 = TextFormat("LEVEL %d", nd.number);
+    const char* l2 = named ? named : regs[nd.region].name;
+    const int pp = pui::P();
+    const float lockW = nd.open ? 0 : ui::measure("Sealed", 12).x + 9.0f * pp;
+    const float w = std::round(std::max({ ui::measure(l1, 12).x, ui::measure(l2, 20).x, lockW }) + 40), h = nd.open ? 62.0f : 84.0f;
+    const Vector2 p = S(nd.pos);
+    const float x = std::round(std::clamp(p.x - w / 2, 8.0f, SW - w - 8));
+    float y = std::round(p.y - 14 * scale - h - 8);
+    const bool below = y < 70;
+    if (below) y = std::round(p.y + 14 * scale + 8);
+    const Rectangle r = { x, y, w, h };
+    const Color glass = { 16, 11, 14, 215 }, rim = { 240, 194, 122, 110 };
+    const float nx = std::clamp(p.x, x + 16, x + w - 16);
+    if (below) DrawTriangle({ nx, y - 7 }, { nx + 7, y + 1 }, { nx - 7, y + 1 }, glass);
+    else DrawTriangle({ nx - 7, y + h - 1 }, { nx + 7, y + h - 1 }, { nx, y + h + 7 }, glass);
+    DrawRectangleRounded(r, 0.3f, 8, glass);
+    DrawRectangleRoundedLinesEx(r, 0.3f, 8, 1.5f, rim);
+    const float cx = x + w / 2;
+    ui::text(l1, cx, y + 10, 12, nd.open ? Color{ 230, 186, 112, 240 } : Color{ 150, 140, 130, 220 }, 1);
+    ui::text(l2, cx, y + 28, 20, nd.open ? Color{ 246, 236, 214, 250 } : Color{ 190, 180, 168, 230 }, 1);
+    if (!nd.open) {
+      const float lx = std::round(cx - lockW / 2);
+      pui::glyph(pui::G_LOCK, lx + 3.0f * pp, y + 66, { 170, 150, 130, 230 }, std::max(1, pp / 2));
+      ui::text("Sealed", lx + 9.0f * pp, y + 59, 12, { 170, 150, 130, 230 });
+    }
+    ui::setFace(oldFace);
   }
 }
 

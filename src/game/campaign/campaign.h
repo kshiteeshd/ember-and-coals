@@ -40,6 +40,8 @@ struct LevelDesign {
 
 /** The designed level n (1-based), or nullptr if it hasn't been built yet. */
 const LevelDesign* levelDesign(int n);
+/** Level n's name, or null if it isn't designed yet. */
+const char* levelName(int n);
 /** The wave plan for a designed level: its wave file (levels/waves/level_NN.waves) when there is
  *  one, else the waves written in the code. */
 LevelPlan planFor(const LevelDesign& d);
