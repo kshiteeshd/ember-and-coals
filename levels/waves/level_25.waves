@@ -1,0 +1,82 @@
+# Level 25: The Crater  (realm V boss, ash. Four roads (entries 1-3); Bramblehorn of Glass; two Crowned.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 32
+breather 16
+
+wave "Four roads"
+  group rakshasa 2
+  pause reach
+  group ifrit 4 entry 1
+  pause reach
+  group husk 3 entry 2
+  pause reach
+  group shinobi 6 entry 3
+
+wave "Into the bowl"
+  group magus 3 with elf 6
+  pause half
+  group hollowhound 9 entry 2
+
+wave "Glass wings"
+  group duskmoth 9 entry 1
+  pause reach
+  group bat 14 entry 3
+
+wave "The dead of the crater"
+  group bonewalker 8 with bonewalker 2 enhanced
+  pause half
+  group shade 7 entry 2 with shade 1 enhanced
+
+wave "Ink and fire"
+  group inkslime 5 entry 3 with inkslime 1 enhanced
+  pause reach
+  group ifrit 5 entry 1 with ifrit 1 enhanced
+
+wave "A breath"
+  breather 22
+  group wolf 10 entry alt space 50
+
+wave "Giants on the ramps"
+  group rakshasa 3 with magus 2
+  pause half
+  group husk 4 entry 2 with husk 1 enhanced
+
+wave "The whole show"
+  group shinobi 8 entry 1 with shinobi 2 enhanced
+  pause half
+  group magus 1 enhanced entry 3
+  pause reach
+  group ifrit 2 enhanced
+
+wave "The packs"
+  group hollowhound 10 entry 1 with hollowhound 2 enhanced
+  pause half
+  group wolf 10 entry 2 with wolf 2 enhanced
+
+wave "The heavy act"
+  group rakshasa 3 entry 3 with rakshasa 1 enhanced
+  pause reach
+  group husk 2 enhanced
+
+wave "The breath before"
+  breather 26
+  group boghopper 8 entry alt with boghopper 2 enhanced
+
+wave "Bramblehorn of Glass"      # the boss
+  group elf 8 with elf 2 enhanced
+  pause reach
+  group elderbramble 1 enhanced
+  pause half
+  group shade 6 entry 1 with shade 2 enhanced
+
+wave "The crowned"               # signature: two Crowned, stronger than any boss
+  breather 26
+  group rakshasa 2 entry 2
+  pause half
+  group shinobi 1 special entry 1
+  pause reach
+  group husk 1 special entry 3
+  pause half
+  group wolf 8 with wolf 2 enhanced

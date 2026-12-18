@@ -392,7 +392,7 @@ void MeadowField::setStyles(Shader sh) {
 }
 
 void MeadowField::render(const Camera2D& cam, int w, int h, float time, float wind, Vector2 sunShadow, Texture2D groundAlbedo, Rectangle world) {
-  if (!ready()) return;
+  if (!ready() || grow <= 0.01f) return;
   ensureTargets(w, h);
   ensureClumps();
   // ---- pass 1: every clump, once
@@ -408,8 +408,9 @@ void MeadowField::render(const Camera2D& cam, int w, int h, float time, float wi
     SetShaderValue(shClump, loc("fieldSize"), &fs, SHADER_UNIFORM_VEC2);
     SetShaderValue(shClump, loc("time"), &time, SHADER_UNIFORM_FLOAT);
     SetShaderValue(shClump, loc("wind"), &wind, SHADER_UNIFORM_FLOAT);
-    SetShaderValue(shClump, loc("density"), &density, SHADER_UNIFORM_FLOAT);
-    SetShaderValue(shClump, loc("sizeK"), &sizeK, SHADER_UNIFORM_FLOAT);
+    const float gd = density * std::min(1.0f, grow * 1.6f), gs = sizeK * (0.15f + 0.85f * grow * grow * (3 - 2 * grow));   // sprouting: clumps appear, then rise
+    SetShaderValue(shClump, loc("density"), &gd, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shClump, loc("sizeK"), &gs, SHADER_UNIFORM_FLOAT);
     SetShaderValueV(shClump, loc("push"), push, SHADER_UNIFORM_VEC4, 16);
     SetShaderValue(shClump, loc("pushCount"), &pushCount, SHADER_UNIFORM_INT);
     SetShaderValueTexture(shClump, loc("field"), fieldTex);
@@ -450,7 +451,7 @@ void MeadowField::render(const Camera2D& cam, int w, int h, float time, float wi
 }
 
 void MeadowField::composite(bool normalPass, Vector4 depthMap, Rectangle world) const {
-  if (!ready() || !fbo) return;
+  if (!ready() || !fbo || grow <= 0.01f) return;
   Shader sh = normalPass ? shNrm : shAlb;
   rlDrawRenderBatchActive();
   BeginShaderMode(sh);

@@ -59,11 +59,15 @@ float threatValue(EnemyKind k) {
   return d.hp * (1 + d.armor * 1.5f) / 42.0f * (0.6f + d.speed / 60.0f) * (d.flying ? 1.3f : 1.0f) * gift;   // 42: the table took the x1.4 health (2026-12-13); bounties unchanged
 }
 
-float tierThreat(int tier) {
+float tierThreat(int tier) {   // a typical family's (health 120, no armour) worth in the tier, over its base
+  const EnemyDef ref = { "", 64, 8, 40, 120 };
   const TierDef& t = tierDef(tier);
-  return t.hp * (1 + t.armor * 1.5f) * t.speed;   // the same terms as threatValue's
+  return tierHp(ref, tier) / 120 * (1 + tierArmor(ref, tier) * 1.5f) * t.speed;   // the same terms as threatValue's
 }
-float threatValue(EnemyKind k, int tier) { return threatValue(k) * tierThreat(tier); }
+float threatValue(EnemyKind k, int tier) {   // the family's own health and armour in the tier
+  const EnemyDef& d = enemyDef(k);
+  return threatValue(k) * tierHp(d, tier) / d.hp * (1 + tierArmor(d, tier) * 1.5f) / (1 + d.armor * 1.5f) * tierDef(tier).speed;
+}
 int bountyOf(EnemyKind k, int tier) { return std::max(1, (int)std::lround(threatValue(k, tier) * econ().bountyPerThreat)); }
 
 int clearBonus(int w) { return (int)std::lround((econ().clearBase + econ().clearPerWave * w)); }

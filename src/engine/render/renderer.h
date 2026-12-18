@@ -79,6 +79,11 @@ struct GroundLayer {
   const TuftField* tufts = nullptr;   // pixel-art grass tufts (atlas frame sheets; the old grass)
   MeadowField* meadow = nullptr;      // the ray-marched grass volume
   float wind = 1;
+  // the load reveal: the land before its roads, laid over the parts of the road not drawn in yet
+  Texture2D bare{}, bareN{};
+  std::vector<std::vector<Vector2>> hidden;   // world polylines still covered
+  float hideHalf = 0;                         // their half-width (ground px)
+  bool reedsOn = true;                        // the reeds (shown with the grass)
 };
 
 struct Lighting {

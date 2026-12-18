@@ -1,0 +1,54 @@
+# Level 22: Three Roads  (realm V, ash. Debut: Ifrit (fireproof); Azure Ifrit late. Ash makes fire strong, but not against him.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Ash on the cairn"
+  group magus 2 with elf 6
+  pause reach
+  group hollowhound 8
+
+wave "Smokeless fire"            # teach: alone
+  group ifrit 2
+  pause long
+  group ifrit 3
+
+wave "Fire walks"
+  group ifrit 4
+  pause half
+  group shinobi 6
+
+wave "Burn the rest"
+  group bonewalker 7 with bonewalker 1 enhanced
+  pause reach
+  group ifrit 4
+
+wave "Ash and wings"
+  group duskmoth 8 with duskmoth 2 enhanced
+  pause half
+  group shade 6
+
+wave "A breath"
+  breather 22
+  group ifrit 5 space 70
+
+wave "Warded fire"
+  group ifrit 4 with magus 2
+  pause reach
+  group wolf 10 with wolf 2 enhanced
+
+wave "The azure act"             # the enhanced form
+  group ifrit 1 enhanced
+  pause half
+  group ifrit 5
+  pause reach
+  group inkslime 3 enhanced
+
+wave "Three roads, one cairn"    # signature
+  group ifrit 5 with ifrit 2 enhanced
+  pause half
+  group shinobi 7 with magus 1 enhanced
+  pause reach
+  group hollowhound 4 enhanced

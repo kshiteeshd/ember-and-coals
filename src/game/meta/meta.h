@@ -39,10 +39,14 @@ constexpr int HERO_MAX_LEVEL = 10;
 inline float heroXpFor(int l) { return 30.0f + 22.0f * (l - 1) * (l - 1) * 0.6f + 18.0f * (l - 1); }
 
 // ---------------------------------------------------------------- gem upgrades
-// Each tower has five upgrades (L1..L5) and each hero five ranks, bought in order with gems and kept
-// for good (the Tower Upgrades screen and the Hero Hall). Towers not built yet show theirs, closed.
-constexpr int UP_STEPS = 5;
+// Each tower has five upgrades (L1..L5) and each hero five ranks, bought in order and kept for good
+// (the Tower Upgrades screen and the Hero Hall). The rule (docs/PROGRESSION.md): the first three are
+// bought with gems, the last two with Heartflames, the three flames each level awards; flames won are
+// kept and spent here. Towers not built yet show theirs, closed.
+constexpr int UP_STEPS = 5, GEM_STEPS = 3;
+/** `gems` is the step's price: in gems for steps 0..2, in Heartflames for steps 3..4. */
 struct UpStep { const char* name; const char* blurb; int gems; };
+inline bool flameStep(int step) { return step >= GEM_STEPS; }
 const UpStep& towerStep(int tower, int step);
 /** Hero `hero`'s upgrade `step` (0..4): I stats, II companion, III ability, IV assistant, V stats and
  *  an ability (docs/HERO_UPGRADES.md). */
@@ -55,8 +59,13 @@ inline float heroUpMul(int up) { return up >= 5 ? 1.5f : up >= 1 ? 1.2f : 1.0f; 
 inline constexpr bool UNLOCK_ALL = true;
 
 struct Meta {
-  static constexpr int FIRST_WIN = 1, PER_FLAME = 2;
+  static constexpr int FIRST_WIN = 3, PER_FLAME = 2;
   int gems = 0;
+  int flamesEarned = 0;             // the best flames of every level, summed (set from the saved stars)
+  int flamesSpent = 0;              // spent on upgrades IV and V (saved)
+  int flames() const { return flamesEarned > flamesSpent ? flamesEarned - flamesSpent : 0; }
+  /** Pays for step `step` priced `cost`: gems for I..III, Heartflames for IV..V. False if short. */
+  bool pay(int step, int cost) { if (flameStep(step)) { if (flames() < cost) return false; flamesSpent += cost; } else { if (gems < cost) return false; gems -= cost; } return true; }
   int hero = HERO_MAREN;            // the hero taken into levels
   bool owned[HEROES] = { true };    // bought (Maren is free)
   int towerUp[TOWER_TYPES] = {};    // upgrades bought per tower (0..5)

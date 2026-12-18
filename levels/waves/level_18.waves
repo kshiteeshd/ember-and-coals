@@ -1,0 +1,51 @@
+# Level 18: The Ford  (realm IV, clear at dusk. Debut: Shade (phases); the Firefly Jar. Two north roads (entries 1, 2), the lake.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Three roads to the ford"
+  group bonewalker 4
+  pause reach
+  group wolf 7 entry 1
+  pause reach
+  group boghopper 5 entry 2
+
+wave "There, and not"            # teach: alone
+  group shade 3
+  pause long
+  group shade 3 entry 1
+
+wave "Light them"
+  group shade 4
+  pause half
+  group inkslime 3 entry 2
+
+wave "Out of the lake"
+  group bonewalker 5 from lake
+  pause reach
+  group shade 4 entry 1
+
+wave "Hounds at the ford"
+  group hollowhound 8 entry 2 with hollowhound 2 enhanced
+  pause half
+  group duskmoth 7
+
+wave "A breath"
+  breather 22
+  group shade 5 entry alt space 60
+
+wave "Deep shades"               # the enhanced form
+  group shade 2 enhanced
+  pause reach
+  group shade 5 entry 1
+  pause half
+  group elf 7 entry 2
+
+wave "Both banks"                # signature
+  group shade 6 with shade 2 enhanced
+  pause half
+  group bonewalker 5 entry 1 with bonewalker 1 enhanced
+  pause reach
+  group inkslime 3 enhanced entry 2

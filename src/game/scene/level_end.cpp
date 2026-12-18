@@ -73,6 +73,7 @@ void WorldScene::drawResult() {
       meta().gems += gemsWon;
       if (gemsWon > 0) sound::play("gem_earned", 0.9f);
       stars[campaignLevel] = std::max(stars[campaignLevel], got);
+      meta().flamesEarned = 0; for (int i = 1; i < 64; i++) meta().flamesEarned += stars[i];   // flames above the old best join the purse for upgrades IV-V
     }
     unlockedLevel = std::max(unlockedLevel, campaignLevel + 1);
     overworld.setUnlocked(UNLOCK_ALL ? (int)overworld.levels().size() : unlockedLevel);
@@ -190,6 +191,7 @@ void WorldScene::loadProgress() {
   }
   std::fclose(f);
   if (!hadGems) meta().gems = Meta::earnedBy(stars, unlockedLevel);
+  meta().flamesEarned = 0; for (int i = 1; i < 64; i++) meta().flamesEarned += stars[i];
   if (!meta().seenSaved)   // a save from before the bestiary: the foes of the levels won
     for (int i = 1; i < unlockedLevel; i++) if (const LevelDesign* d = levelDesign(i)) for (EnemyKind k : planFor(*d).roster) meta().seen |= 1u << (int)k;   // a save from before gems: what its wins would have paid
 }

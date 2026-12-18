@@ -1,8 +1,8 @@
-# Level 1: The Last Lane  (realm I, Hearthmeadow; the tutorial). Plan: docs/WAVES.md section 5.
-# Question: can you kill a swarm? Gloamlings only, 36 px apart, swarms growing.
+# Level 1: The Last Lane  (realm I, clear. Debut: Gloamling; its enhanced form (Nightling) closes the level.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
-build 40         # the first keep needs time: Maren talks you through it
+build 40
 breather 18
 
 wave "A few at the gate"
@@ -18,17 +18,15 @@ wave "Down the lane"
 wave "The lane fills"
   group gloamling 5
   pause reach
-  group gloamling 5
-  pause reach
   group gloamling 6
 
 wave "A breath"
   breather 22
   group gloamling 6 space 50
 
-wave "Every hedge stirs"     # signature: three swarms, overlapping
-  group gloamling 6
+wave "Darker ones"               # the enhanced form, alone first, then with its kin
+  group gloamling 2 enhanced
+  pause reach
+  group gloamling 7
   pause half
-  group gloamling 8
-  pause half
-  group gloamling 8 space 30
+  group gloamling 2 enhanced

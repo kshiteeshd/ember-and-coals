@@ -34,6 +34,14 @@ void WorldScene::say(const char* who, const char* text) { lines.push_back({ who,
 
 void WorldScene::beat(int when, int wave) {
   if (!design) return;
+  if (when == StoryBeat::Start) {   // the weather's one rule, first (docs/BALANCE.md section D4)
+    static const char* RULE[] = { nullptr,
+      "Rain: every foe on the ground is wet. Lightning bites deeper; fire steams out sooner.",
+      "Snow: foes on the ground walk slower, and burns die down sooner.",
+      "Ash: fire runs hot. Burns and fire arrows bite a quarter harder.",
+      "Wind: flyers ride it, a fifth faster." };
+    if (const int w = (int)design->weather; w > 0 && w < 5) say("Weather", RULE[w]);
+  }
   for (auto& b : design->beats)
     if (b.when == when && (when != StoryBeat::WaveStart || b.wave == wave)) say(b.who, b.text);
 }

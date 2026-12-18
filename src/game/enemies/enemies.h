@@ -23,7 +23,7 @@ struct EnemySheets {
   int first[ENEMY_TIERS][ENEMY_KINDS] = {};
   bool ok = false;
   int parachute = 0;   // the canopy sky-borne enemies drift down under
-  int of(EnemyKind k, int tier) const { int s = first[std::clamp(tier, 0, ENEMY_TIERS - 1)][(int)k]; return s ? s : first[0][(int)k]; }
+  int of(EnemyKind k, int tier) const { int s = first[std::clamp(tier, 0, (int)ENHANCED)][(int)k]; return s ? s : first[0][(int)k]; }
 };
 
 
@@ -59,9 +59,10 @@ struct Enemy {
   float heldT = 0;                         // held in melee by a hero (renewed every frame it holds): it stands and fights
   Vector2 holdAt{};                        // who holds it (it turns to face them)
   float stunT = 0;                         // stunned: stands still
+  uint8_t stunN = 0; float stunWin = 0, stunImmune = 0;   // repeat stuns: 100%, 50%, 25%, then 4 s immune (docs/BALANCE.md)
   float atkT = -1, atkGap = 0;             // fighting a hero: time into the attack cycle (-1: not fighting)
   uint8_t atk = 1;                         // which attack (1 or 2) this cycle plays
-  // how it takes a blow (docs/PLAN_HEROES_AND_HITS.md, section 1)
+  // how it takes a blow (docs/archive/PLAN_HEROES_AND_HITS_2026-12-18.md, section 1)
   float whiteT = 0, shockT = 0;            // the white-hot blink of a hit / a lightning strike's blue outline
   float flinch = 0; Vector2 flinchDir{};   // world px pushed away from the blow (eases back)
   float squash = 0;                        // a heavy blow's squash (1 → 0)
@@ -119,10 +120,10 @@ public:
    *  came from (its fluid sprays away from it); `pierce`: armour ignored (0..1). */
   bool damage(int i, float amount, Vector2 from = { -1e9f, 0 }, float pierce = 0, Hit hit = Hit::Pierce);
   /** Opens a wound (blades, crits): `dps` per stack for `secs`, armour ignored, up to 3 stacks. */
-  void bleed(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size()) { Enemy& e = list[i]; e.bleedStacks = (uint8_t)std::min(3, e.bleedStacks + 1); e.bleedDps = dps * e.bleedStacks; e.bleedT = std::max(e.bleedT, secs); } }
+  void bleed(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size()) { Enemy& e = list[i]; if (isSpecial(e.tier)) dps *= 0.5f; e.bleedStacks = (uint8_t)std::min(3, e.bleedStacks + 1); e.bleedDps = dps * e.bleedStacks; e.bleedT = std::max(e.bleedT, secs); } }
   /** Status effects from specialised arrows. */
-  void burn(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size() && !isIfrit(list[i].kind)) { list[i].burnT = std::max(list[i].burnT, secs); list[i].burnDps = std::max(list[i].burnDps, dps); } }
-  void poison(int i, float dps, float secs, float slowBy) { if (i >= 0 && i < (int)list.size() && !isSerpent(list[i].kind)) { Enemy& e = list[i]; e.poisonT = secs; e.poisonDps = std::min(e.poisonDps + dps * 0.5f, dps * 2.5f) + (e.poisonDps <= 0 ? dps * 0.5f : 0); e.slowT = secs; e.slow = std::max(e.slow, slowBy); } }
+  void burn(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size() && !isIfrit(list[i].kind)) { fireOn(list[i], dps, secs); list[i].burnT = std::max(list[i].burnT, secs); list[i].burnDps = std::max(list[i].burnDps, dps); } }
+  void poison(int i, float dps, float secs, float slowBy) { if (i >= 0 && i < (int)list.size() && !isSerpent(list[i].kind)) { Enemy& e = list[i]; if (isSpecial(e.tier)) dps *= 0.5f; e.poisonT = secs; e.poisonDps = std::min(e.poisonDps + dps * 0.5f, dps * 2.5f) + (e.poisonDps <= 0 ? dps * 0.5f : 0); e.slowT = secs; e.slow = std::max(e.slow, slowBy * ccTake(enemyDef(e.kind), e.tier)); } }
   /** Read access for towers: the live enemies, an index by id, a predicted position. */
   const std::vector<Enemy>& all() const { return list; }
   int find(uint32_t id) const { for (int i = 0; i < (int)list.size(); i++) if (list[i].id == id) return i; return -1; }
@@ -138,9 +139,9 @@ public:
   void light(int i, float secs, float bonus) { if (i >= 0 && i < (int)list.size()) { list[i].litT = std::max(list[i].litT, secs); list[i].litBonus = std::max(list[i].litBonus, bonus); } }
   void mark(int i, float secs) { if (i >= 0 && i < (int)list.size()) list[i].markedT = std::max(list[i].markedT, secs); }
   /** Burning that stacks (up to 3): each stack adds `dps`. */
-  void burnStack(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size() && !isIfrit(list[i].kind)) { Enemy& e = list[i]; e.burnStacks = (uint8_t)std::min(3, e.burnStacks + 1); e.burnDps = std::max(e.burnDps, dps * e.burnStacks); e.burnT = std::max(e.burnT, secs); } }
+  void burnStack(int i, float dps, float secs) { if (i >= 0 && i < (int)list.size() && !isIfrit(list[i].kind)) { Enemy& e = list[i]; fireOn(e, dps, secs); e.burnStacks = (uint8_t)std::min(3, e.burnStacks + 1); e.burnDps = std::max(e.burnDps, dps * e.burnStacks); e.burnT = std::max(e.burnT, secs); } }
   /** Thrown back `px` along its road (it loses ground), sliding over a moment. Not flyers. */
-  void knockBack(int i, float px) { if (i >= 0 && i < (int)list.size() && !enemyDef(list[i].kind).flying) list[i].knock += px; }
+  void knockBack(int i, float px) { if (i >= 0 && i < (int)list.size() && !enemyDef(list[i].kind).flying) list[i].knock += px * ccTake(enemyDef(list[i].kind), list[i].tier); }
   /** Made to stand and face `by` for `secs` (a taunt). */
   void taunt(int i, Vector2 by, float secs) { if (i >= 0 && i < (int)list.size() && !enemyDef(list[i].kind).flying) { list[i].heldT = std::max(list[i].heldT, secs); list[i].holdAt = by; } }
   bool kindling = false;            // Ottilie's Kindling: a burning foe that dies leaves its spot here
@@ -148,7 +149,7 @@ public:
   void expose(int i, float secs) { if (i >= 0 && i < (int)list.size()) list[i].exposedT = std::max(list[i].exposedT, secs); }
   void hold(int i, Vector2 by) { if (i >= 0 && i < (int)list.size()) { list[i].heldT = 0.2f; list[i].holdAt = by; } }
   /** Stuns enemy i (ground only) for `secs`. */
-  void stun(int i, float secs) { if (i >= 0 && i < (int)list.size() && !enemyDef(list[i].kind).flying) list[i].stunT = std::max(list[i].stunT, secs); }
+  void stun(int i, float secs);
   /** A route's length (world px); 0 if none. */
   float routeLen(int route) const { return route >= 0 && route < (int)routes.size() ? routes[route].len : 0; }
   int routeCount() const { return (int)routes.size(); }
@@ -162,10 +163,20 @@ public:
     Enemy& e = list[i]; const Trait t = enemyDef(e.kind).trait;
     if (e.airborne()) return;                           // the Yogi floats above it
     if (t == Trait::Brute) by *= 0.5f;                  // the Rakshasa shrugs half of it off
+    by *= ccTake(enemyDef(e.kind), e.tier);             // bosses half, the crowned a third
     if (t == Trait::Dodge) secs *= 1.5f;                // a slowed Shinobi stays slowed
-    if (t == Trait::Slip) secs *= 0.25f;                // the Mongoose slips out of it
+    if (t == Trait::Slip) { secs *= 0.25f; if (e.slowT <= 0) slipped(e); }   // the Mongoose slips out of it
     e.slowT = std::max(e.slowT, secs); e.slow = std::max(e.slow, by);
   }
+  void slipped(const Enemy& e);   // (its sound)
+  // ---- the weather and the small chemistry (docs/BALANCE.md section D)
+  Weather weather = Weather::Clear;   // the level's: set each frame from the map
+  /** Wet: splashed by the Big Top, or on the ground in the rain. */
+  bool wet(const Enemy& e) const { return (e.coatKind == 1 && e.coatT > 0) || (weather == Weather::Rain && !enemyDef(e.kind).flying && !e.airborne()); }
+  /** Pace from the weather: snow slows the ground 10%, wind speeds flyers 20%. */
+  float paceMul(const Enemy& e) const { return enemyDef(e.kind).flying ? (weather == Weather::Windy ? 1.2f : 1.0f) : (weather == Weather::Snow ? 0.9f : 1.0f); }
+  /** A burn landing: wet steams (half as long, a moment's slow), slime and ash burn hotter, snow shorter, the crowned half. */
+  void fireOn(Enemy& e, float& dps, float& secs);
   /** How far along its way to the Heartflame (0..1): "first" targeting. */
   float progress(int i) const;
   /** World height of the middle of its body (where arrows strike). */
@@ -202,6 +213,7 @@ public:
   void submit(Renderer& R, const EnemySheets& art, float t) const;
   /** Screen-space health bars (after the world is drawn). */
   void drawBars(const Camera2D& cam) const;
+  int barMode = 1;   // health bars: 0 off, 1 when hurt, 2 always (settings)
   /** Ground enemies pressing the grass: (x, y, radius, strength). */
   int pushers(Vector4* out, int max) const;
   int count() const { return (int)list.size(); }

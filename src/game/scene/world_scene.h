@@ -36,6 +36,7 @@ public:
   void update(float dt) override;
   void frame(float realDt) override;
   void render(float alpha) override;
+  void renderScene(float alpha);   // render() draws this, then the ember cursor
   void ensureArt();
   float snapZoom(float z) const;
   float coverZoom() const;
@@ -92,7 +93,9 @@ private:
   Overworld overworld;
   bool settingsOpen = false, paused = false, loadingShown = false;
   float loadT = 0, loadStageT = 0;     // staged load reveal: total clock + time in the current stage
-  int loadStageI = 0;                  // 0 camera, 1 plain, 2 grass, 3 path, 4 terrain, 5 environment, 6 UI
+  int loadStageI = 0;                  // (unused: the live build below)
+  float revealT = -1;                  // the live build: seconds into it once the land is painted (-1: painting); RV_* in world_view.h
+  std::vector<Vector2> revealHeads;    // the embers drawing the roads in (world), this frame
   static constexpr float LOAD_STAGE_T = 1.1f;   // each stage gets this long (terrain also waits for the paint)
   GroundLayer emptyGround;             // bound while painting (no ground quad; the plain stage)
   bool stageLoadOn() const;            // EW_STAGELOAD=0 / capture / bot → the old hearth loading screen
@@ -115,6 +118,7 @@ private:
   float uiT = 0;
   void startCampaign(int level);
   void drawHome();
+  void drawSlots();   // the saves: their own screen
   void drawMapUi();
   void drawLevelModal();
   void drawSettings();

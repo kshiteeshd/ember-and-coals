@@ -1,4 +1,5 @@
 #include "game/heroes/heroes.h"
+#include "game/sound.h"
 #include "engine/render/renderer.h"
 #include "game/fx/particles.h"
 #include "game/towers/tower_art.h"
@@ -127,6 +128,18 @@ bool Heroes::hit(Vector2 w) const {
   return std::abs(w.x - pos.x) < 20 * scale() && w.y > pos.y - HERO_H * scale() - 8 && w.y < pos.y + 10;
 }
 
+void Heroes::sfx(const char* ev, int variants, float vol) const {
+  static const char* N[] = { "maren", "corvin", "ottilie", "gorran" };
+  char b[48]; std::snprintf(b, sizeof(b), "hero_%s_%s", N[std::clamp(id, 0, 3)], ev);
+  sound::playVarEx(b, variants, vol * (aide ? 0.7f : 1.0f), sound::panOf(pos.x), aide ? 1.06f : 1.0f, 0.06f, nullptr);
+}
+
+void Heroes::petSfx(const char* ev, int variants, float vol) const {
+  static const char* N[] = { "lion", "wolf", "parrot", "armadillo" };
+  char b[48]; std::snprintf(b, sizeof(b), "pet_%s_%s", N[std::clamp(id, 0, 3)], ev);
+  sound::playVarEx(b, variants, vol, sound::panOf(pet.pos.x), 1.0f, 0.06f, nullptr);
+}
+
 void Heroes::gainXp(float x, Particles& fx) {
   if (level >= HERO_MAX_LEVEL) return;
   xp += x;
@@ -204,7 +217,7 @@ void Heroes::update(float dt, Enemies& E, Particles& fx) {
   // fallen: waits, then rises at its post
   if (down()) {
     respawnT -= dt;
-    if (respawnT <= 0) { respawnT = 0; hp = maxHp; pos = post; fx.dustRing(pos, 24, true); }
+    if (respawnT <= 0) { respawnT = 0; hp = maxHp; pos = post; fx.dustRing(pos, 24, true); sfx("respawn"); }
     return;
   }
   skillCd = std::max(0.0f, skillCd - dt);
@@ -225,7 +238,7 @@ void Heroes::update(float dt, Enemies& E, Particles& fx) {
   for (uint32_t idv : held) {
     const int i = E.find(idv);
     E.hold(i, pos);
-    if (L[i].stunT <= 0) { incoming += 4 + L[i].maxHp * 0.045f; fighting++; }
+    if (L[i].stunT <= 0) { incoming += enemyAttack(L[i].kind, L[i].tier); fighting++; }   // its Attack, on the health scale
   }
   const bool maren = id == HERO_MAREN, gorran = id == HERO_GORRAN;
   (void)fighting;
@@ -234,9 +247,11 @@ void Heroes::update(float dt, Enemies& E, Particles& fx) {
   incomingDps = incoming;
   hp -= incoming * dt;
   if (incoming > 0) outOfFight = 0; else outOfFight += dt;
+  if ((hurtCd -= dt) <= 0 && incoming > 0 && hp > 0) { sfx("hurt", 2, 0.75f); hurtCd = 2.4f + std::fmod(anim * 7.3f, 1.5f); }   // a grunt now and then, not every blow
   if (hp <= 0 && !survive(E, fx)) {   // it falls
     hp = 0; respawnT = respawnMax(); held.clear(); walking = false; atkT = -1; charging = false; leapT = -1;
     fx.dustRing(pos, 20, false);
+    sfx("down", 1, 0.9f);
     return;
   }
   if (outOfFight > 3) hp = std::min(maxHp, hp + maxHp * 0.06f * dt);   // rests and mends
@@ -321,7 +336,7 @@ void Heroes::update(float dt, Enemies& E, Particles& fx) {
     if (!struck && atkT >= SWING * 0.4f) {
       struck = true;
       const int i = E.find(target);
-      if (i >= 0) { if (d.ranged) loose(E, fx, i); else blow(E, fx, i); }
+      if (i >= 0) { if (d.ranged) loose(E, fx, i); else blow(E, fx, i); sfx("attack", 3, 0.6f); }
     }
     if (atkT > SWING) atkT = -1;
   }

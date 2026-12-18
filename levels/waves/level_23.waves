@@ -1,0 +1,59 @@
+# Level 23: Fortified Pass  (realm V, snow. Debut: Husk (large, armoured); Ironbark late. Entry 1.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Snow in the pass"
+  group ifrit 4
+  pause reach
+  group wolf 9 entry 1
+
+wave "Bark a hand thick"         # teach: alone
+  group husk 2
+  pause long
+  group husk 2 entry 1
+
+wave "Slow and heavy"
+  group husk 3
+  pause half
+  group shinobi 6 entry 1
+
+wave "Between cliff and sea"
+  group bonewalker 7 entry 1
+  pause reach
+  group husk 3
+
+wave "Warded bark"
+  group husk 3 with magus 2
+  pause half
+  group duskmoth 9 entry 1
+
+wave "A breath"
+  breather 22
+  group hollowhound 10 entry alt space 50
+
+wave "Fire in the snow"
+  group ifrit 5 entry 1 with ifrit 1 enhanced
+  pause reach
+  group husk 4
+
+wave "Ironbark"                  # the enhanced form
+  group husk 1 enhanced
+  pause half
+  group husk 4 entry 1
+  pause reach
+  group shade 4 enhanced
+
+wave "The old keeps"
+  group shinobi 8 with shinobi 2 enhanced
+  pause half
+  group magus 1 enhanced entry 1
+
+wave "The pass"                  # signature
+  group husk 4 with husk 1 enhanced
+  pause half
+  group ifrit 5 entry 1 with magus 2
+  pause reach
+  group wolf 4 enhanced

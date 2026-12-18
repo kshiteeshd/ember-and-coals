@@ -1,47 +1,42 @@
-# Level 6: Windgate  (realm II, Goldensweep; introduces the Duskmoth, which flies over everything:
-# only the Keep and the Spire reach it; weak to shock). Sky drops.
+# Level 6: Windgate  (realm II, rain. Debut: Mongoose (slips slows); the Crystal Spire. Rain: all wet, lightning +25%.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
-build 30
+build 32
 breather 16
 
-wave "The open road"
-  group gloamling 5
+wave "Rain on the prairie"
+  group goblin 8
   pause reach
-  group skitterling 4
+  group skitterling 5
 
-wave "Wings on the wind"         # teach
-  group gloamling 4
-  pause reach
-  group duskmoth 2
+wave "Slippery"                  # teach: alone
+  group mongoose 5
+  pause long
+  group mongoose 5
 
-wave "Grass and sky"             # test
-  group gloamling 6
+wave "Through the wet"
+  group gloamling 7 with gloamling 1 enhanced
   pause half
-  group duskmoth 3
-  pause reach
-  group husk 1
+  group mongoose 6
 
-wave "Bark below"
-  group husk 2
+wave "Out of the pond"
+  group goblin 8
+  pause reach
+  group mongoose 5 from lake
+
+wave "Ottilie's rain"
+  group skitterling 7 with skitterling 1 enhanced
   pause half
-  group thornboar 2
+  group goblin 3 enhanced
 
 wave "A breath"
   breather 22
-  group gloamling 8 space 46
+  group mongoose 7 space 60
 
-wave "Out of the clouds"
-  group gloamling 6 from sky
+wave "Sharp teeth"               # the enhanced form
+  group mongoose 3 enhanced
   pause reach
-  group duskmoth 4
-  pause reach
-  group gloamling 2 enhanced
-
-wave "Moths over the sweep"      # signature: a flight of moths over a ground swarm
-  group gloamling 8 with husk 1
-  group duskmoth 6
-  pause reach
-  group husk 2
+  group goblin 10
   pause half
-  group skitterling 5 from sky
+  group mongoose 7

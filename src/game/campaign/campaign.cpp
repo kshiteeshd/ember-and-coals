@@ -62,6 +62,7 @@ std::vector<LevelDesign> build() {
       { StoryBeat::Start, 0, "Maren", "They'll come up the lane. Click a bare plot beside it to raise a keep." },
       { StoryBeat::FirstBuild, 0, "Maren", "Good. A keep looses at anything in reach. Two see more of the road." },
       { StoryBeat::WaveStart, 1, "Maren", "When you're ready, call the next wave early. It pays embers." },
+      { StoryBeat::WaveStart, 4, "Maren", "Darker ones. Nightlings: Gloamlings that drank longer. Twice the hide." },
       { StoryBeat::Victory, 0, "Maren", "The farm's warm again. Come on, there's more road." },
     };
     L.push_back(d);
@@ -72,9 +73,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 2; d.name = "Millrace Bend"; d.chapter = CH1; d.realm = "Hearthmeadow";
-    d.line = "The road swings round the old mill. Maren says a keep on a bend sees the road twice.";
-    d.lesson = "Bends are where keeps see the most road. Husks need upgraded keeps.";
-    d.seed = 0x2B11; d.weather = Weather::Windy;
+    d.line = "The mill's wheel has stopped. Something in the millpond is watching the bend.";
+    d.lesson = "A keep in the bend sees the road twice. Raise what you have before you build more.";
+    d.seed = 0x2B11; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.road = { { 120, 235 }, { 200, 242 }, { 560, 232 }, { 880, 275 }, { 1080, 390 }, { 1110, 530 }, { 960, 650 }, { 660, 690 }, { 410, 655 }, { 280, 590 } };
     y.plots = { { 1005, 455 }, { 565, 305 }, { 1215, 550 }, { 680, 765 }, { 385, 555 } };
@@ -88,9 +89,10 @@ std::vector<LevelDesign> build() {
       P(E::Structure, FENCE, 1220, 720, 0), P(E::Structure, FENCE, 1320, 700, 0), P(E::Structure, FENCE, 420, 160, 0), P(E::Structure, FENCE, 760, 170, 0),
     };
     d.beats = {
-      { StoryBeat::Start, 0, "Maren", "See how the road bends round the mill? A keep inside a bend sees it twice." },
-      { StoryBeat::WaveStart, 1, "Maren", "A Husk. Bark turns a third of every arrow. Click a keep to raise it: more archers, more reach." },
-      { StoryBeat::Victory, 0, "Maren", "The sails are turning again. Listen to them." },
+      { StoryBeat::Start, 0, "Maren", "Bends are where keeps see the most road. Put one inside it." },
+      { StoryBeat::FirstUpgradeReady, 0, "Maren", "Click your keep: you can raise it. A raised keep is worth two new ones." },
+      { StoryBeat::WaveStart, 2, "Maren", "Out of the millpond! They come from the water too." },
+      { StoryBeat::Victory, 0, "Maren", "Gloamlings and Nightlings both. The dark is learning to mix its kinds." },
     };
     L.push_back(d);
   }
@@ -100,8 +102,8 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 3; d.name = "Orchard Rows"; d.chapter = CH1; d.realm = "Hearthmeadow";
-    d.line = "Blossom on the trees and something quick between the rows.";
-    d.lesson = "Overlap your keeps: weaving Skitterlings slip past a lone one. Keep III learns fire, venom or blast.";
+    d.line = "The orchard rows hide the road. Something small and quick is running between the trees.";
+    d.lesson = "Skitterlings weave. A keep at level III can learn fire, venom or blast arrows.";
     d.seed = 0x3C0D; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.road = { { 300, 215 }, { 360, 218 }, { 700, 235 }, { 900, 330 }, { 890, 460 }, { 690, 540 }, { 520, 620 }, { 560, 740 }, { 880, 775 }, { 1180, 715 }, { 1330, 640 } };
@@ -118,10 +120,10 @@ std::vector<LevelDesign> build() {
     pr.push_back(P(E::Structure, CART, 1110, 330, 2)); pr.push_back(P(E::Structure, SCARECROW, 1040, 230, 0));
     pr.push_back(P(E::Structure, SIGN, 250, 290, 0)); pr.push_back(P(E::Structure, FENCE, 200, 430, 0)); pr.push_back(P(E::Structure, FENCE, 290, 560, 0));
     d.beats = {
-      { StoryBeat::Start, 0, "Maren", "The road winds down through the orchard. Keeps whose reach overlaps cover each other." },
-      { StoryBeat::WaveStart, 1, "Maren", "Skitterlings. They weave, and a lone keep misses. Three together don't." },
-      { StoryBeat::LevelThree, 0, "Maren", "A third-tier keep can learn: fire arrows, venom, or blast. Click it." },
-      { StoryBeat::Victory, 0, "Wren", "The blossom's still on the trees. Good." },
+      { StoryBeat::Start, 0, "Maren", "Raise a keep to its third level and choose: fire, venom, or blast." },
+      { StoryBeat::WaveStart, 1, "Maren", "Skitterlings. They won't walk straight. Blast arrows catch the weave." },
+      { StoryBeat::WaveStart, 5, "Maren", "The quick ones grew teeth. Hold the end of the rows." },
+      { StoryBeat::Victory, 0, "Corvin", "Nice shooting, for a farm girl. Corvin, roadwarden. I'm going your way." },
     };
     L.push_back(d);
   }
@@ -132,8 +134,8 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 4; d.name = "Hedgerow Crossing"; d.chapter = CH1; d.realm = "Hearthmeadow";
-    d.line = "Two lanes between the hedges, one crossroads, one farm. They're coming down both.";
-    d.lesson = "Two roads join. Hold the junction, and call waves early for embers.";
+    d.line = "Two lanes meet at the hedge. Goblins in the barley, more than arrows can count.";
+    d.lesson = "Mobs come close together: the Cinder Mortar's shells burst among them.";
     d.seed = 0x4D22; d.weather = Weather::Clear; d.purse = 340;   // two lanes: a keep more to start
     auto& y = d.layout;
     y.road = { { 60, 235 }, { 130, 240 }, { 430, 258 }, { 660, 345 }, { 830, 455 }, { 1090, 475 }, { 1310, 452 }, { 1450, 420 } };
@@ -150,9 +152,10 @@ std::vector<LevelDesign> build() {
     pr.push_back(P(E::Structure, WELL, 1470, 610)); pr.push_back(P(E::Structure, CART, 1010, 720, 3));
     pr.push_back(P(E::Structure, FENCE, 250, 560, 0)); pr.push_back(P(E::Structure, FENCE, 250, 660, 0)); pr.push_back(P(E::Structure, SCARECROW, 200, 610, 0));
     d.beats = {
-      { StoryBeat::Start, 0, "Maren", "Two lanes meet at the shrine. The first lot are on the west lane; the south won't stay quiet." },
-      { StoryBeat::WaveStart, 1, "Maren", "A Thornboar. Strike it and it charges. Hit it hard, all at once." },
-      { StoryBeat::Victory, 0, "Maren", "Both lanes quiet. The hedges are whispering, though. Up on the hill." },
+      { StoryBeat::Start, 0, "Maren", "My old mortar, out of the quarry. It lobs over everything, but not close in." },
+      { StoryBeat::WaveStart, 1, "Maren", "Goblins, in a mob. One shell, many goblins." },
+      { StoryBeat::WaveStart, 3, "Maren", "The second lane is waking. Guard where they meet." },
+      { StoryBeat::Victory, 0, "Maren", "The hedges are moving up on the hill. Get some sleep." },
     };
     L.push_back(d);
   }
@@ -162,9 +165,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 5; d.name = "Bramble Hill"; d.chapter = CH1; d.realm = "Hearthmeadow";
-    d.line = "The road climbs the hill in long sweeps. At the top the hedges are moving.";
-    d.lesson = "Between two runs of road a keep covers both. Old Bramblehorn comes last.";
-    d.seed = 0x5E99; d.weather = Weather::Windy;
+    d.line = "The hill is all thorn. At dusk the hedge stood up.";
+    d.lesson = "The boss comes last, slow and armoured. Everything you have learned, at once.";
+    d.seed = 0x5E99; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.road = { { 70, 760 }, { 140, 758 }, { 520, 742 }, { 1040, 705 }, { 1290, 610 }, { 1240, 480 }, { 900, 432 }, { 520, 405 }, { 310, 320 }, { 410, 200 }, { 820, 168 }, { 1150, 230 } };
     y.plots = { { 440, 670 }, { 735, 495 }, { 1040, 520 }, { 715, 345 }, { 1020, 280 }, { 250, 390 }, { 1260, 405 }, { 1420, 520 } };
@@ -177,9 +180,9 @@ std::vector<LevelDesign> build() {
     pr.push_back(P(E::Structure, SCARECROW, 620, 520, 0)); pr.push_back(P(E::Structure, FENCE, 860, 520, 0)); pr.push_back(P(E::Structure, FENCE, 960, 520, 0));
     pr.push_back(P(E::Feature, 6, 560, 300)); pr.push_back(P(E::Rock, 4, 1180, 800));
     d.beats = {
-      { StoryBeat::Start, 0, "Maren", "The road climbs in long sweeps. A keep between two runs covers both." },
-      { StoryBeat::WaveStart, 7, "Maren", "There. Old Bramblehorn, the hedge-beast. Bring it down. Something in its heart is warm." },
-      { StoryBeat::Victory, 0, "Wren", "An Embershard, warm as fresh bread. One of five." },
+      { StoryBeat::Start, 0, "Maren", "Old Bramblehorn. The hedges' warden. He'll come when the light goes." },
+      { StoryBeat::WaveStart, 7, "Maren", "There. Every shell, every arrow, on him." },
+      { StoryBeat::Victory, 0, "Wren", "The first Embershard. Warm as bread. Maren gave me her banner." },
     };
     L.push_back(d);
   }
@@ -189,9 +192,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 6; d.name = "Windgate"; d.chapter = CH2; d.realm = "Goldensweep";
-    d.line = "The grass runs to the horizon. Something with wings is coming straight for the flame.";
-    d.lesson = "Duskmoths fly over the road. Keeps can hit them, so leave a watch near the Heartflame.";
-    d.biome = Biome::Grassland; d.seed = 0x6F31; d.weather = Weather::Windy;
+    d.line = "Rain on the open prairie, and a crystal in Maren's pack that hums when it thunders.";
+    d.lesson = "Rain makes every foe wet: the Crystal Spire's lightning leaps and bites deeper. Mongooses slip slows.";
+    d.biome = Biome::Grassland; d.seed = 0x6F31; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.road = { { 60, 335 }, { 130, 340 }, { 460, 412 }, { 790, 500 }, { 1080, 522 }, { 1330, 455 }, { 1460, 395 } };
     y.plots = { { 435, 485 }, { 720, 405 }, { 1010, 600 }, { 1135, 435 }, { 1310, 545 }, { 630, 540 } };
@@ -207,9 +210,10 @@ std::vector<LevelDesign> build() {
       P(E::Rock, 4, 900, 250), P(E::Rock, 6, 960, 262), P(E::Feature, 3, 220, 700),
     };
     d.beats = {
-      { StoryBeat::Start, 0, "Corvin", "Welcome to Goldensweep. Out here there's nowhere to hide. Not for us, and not for them." },
-      { StoryBeat::WaveStart, 1, "Corvin", "Duskmoths! They fly straight for the Heartflame. Keep a watch on the open ground." },
-      { StoryBeat::Victory, 0, "Corvin", "Still burning. Good. The wind carries worse things than moths." },
+      { StoryBeat::Start, 0, "Maren", "The Crystal Spire. It stores lightning. In this rain, every foe carries it." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Mongooses! Slows don't hold them. Hit them, don't hold them." },
+      { StoryBeat::WaveStart, 4, "Ottilie", "Rain. Of course it's rain. My embers hiss out. Fine: I'm coming anyway." },
+      { StoryBeat::Victory, 0, "Ottilie", "Ottilie Cinderhand, of the Wandering Lights. What's left of them." },
     };
     L.push_back(d);
   }
@@ -219,9 +223,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 7; d.name = "Stone Mile"; d.chapter = CH2; d.realm = "Goldensweep";
-    d.line = "A mile of road under the ridge, straight as a rule. Corvin can hear them laughing.";
-    d.lesson = "The Cinder Mortar lobs coals that burst among crowds. It can't hit close in, or the sky.";
-    d.biome = Biome::Grassland; d.seed = 0x7A13; d.weather = Weather::Clear;
+    d.line = "A long straight under the ridge. The wind is full of wings.";
+    d.lesson = "Flyers follow the road through the air. The wind speeds them: keeps and Corvin hold the sky.";
+    d.biome = Biome::Grassland; d.seed = 0x7A13; d.weather = Weather::Windy;
     auto& y = d.layout;
     y.road = { { 60, 615 }, { 130, 610 }, { 520, 565 }, { 960, 535 }, { 1290, 475 }, { 1450, 425 } };
     y.plots = { { 390, 505 }, { 725, 480 }, { 1065, 445 }, { 550, 635 }, { 895, 615 }, { 1215, 570 }, { 1380, 365 } };
@@ -236,9 +240,9 @@ std::vector<LevelDesign> build() {
     pr.push_back(P(E::Structure, SIGN, 220, 560, 0)); pr.push_back(P(E::Structure, CART, 760, 780, 2));
     pr.push_back(P(E::Structure, FENCE, 420, 780, 0)); pr.push_back(P(E::Structure, FENCE, 1060, 760, 0)); pr.push_back(P(E::Structure, SCARECROW, 1120, 790, 0));
     d.beats = {
-      { StoryBeat::Start, 0, "Corvin", "Goblins, a whole mob of them. Arrows won't keep up. Try the Cinder Mortar: set it back from the road." },
-      { StoryBeat::WaveStart, 1, "Corvin", "Here they come, clubs and all. Let the coals roll among them." },
-      { StoryBeat::Victory, 0, "Corvin", "Quiet at last. The ridge echoes like it's still laughing." },
+      { StoryBeat::Start, 0, "Corvin", "The wind's up. Anything with wings will ride it." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Bats, out of the barns. Keeps shoot the sky; the Mortar can't." },
+      { StoryBeat::Victory, 0, "Corvin", "The ridge is quiet. Not for long." },
     };
     L.push_back(d);
   }
@@ -249,9 +253,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 8; d.name = "The Split"; d.chapter = CH2; d.realm = "Goldensweep";
-    d.line = "The road forks at the milestone. Two farms, two flames, and wolves that pick a way.";
-    d.lesson = "Two Heartflames: the fork pocket covers both roads. Wolves run faster in packs.";
-    d.biome = Biome::Grassland; d.seed = 0x8B57; d.weather = Weather::Clear; d.purse = 380;   // two flames to guard
+    d.line = "The road forks to two farms, and the moths come down the wind.";
+    d.lesson = "One flame, two roads. Duskmoths are the first of the bigger things.";
+    d.biome = Biome::Grassland; d.seed = 0x8B57; d.weather = Weather::Windy; d.purse = 380;   // two flames to guard
     auto& y = d.layout;
     y.lush = true;   // green after the rain
     y.road = { { 60, 452 }, { 130, 452 }, { 450, 440 }, { 760, 452 }, { 1000, 340 }, { 1240, 255 }, { 1400, 245 } };
@@ -268,9 +272,9 @@ std::vector<LevelDesign> build() {
       P(E::Structure, SCARECROW, 760, 700, 0), P(E::Feature, 3, 960, 180),
     };
     d.beats = {
-      { StoryBeat::Start, 0, "Corvin", "Two farms past the milestone, two flames. A keep in the fork sees both roads." },
-      { StoryBeat::WaveStart, 1, "Corvin", "Wolves. Alone they're quick; in a pack they're quicker. Break the pack up." },
-      { StoryBeat::Victory, 0, "Corvin", "Both farms warm. Hear that? Even the wolves have gone quiet." },
+      { StoryBeat::Start, 0, "Corvin", "Two farms, two flames. You'll have to hold both." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Duskmoths. Bigger than the bats, and they don't fall as fast." },
+      { StoryBeat::Victory, 0, "Corvin", "Both farms lit. Harvest fair's next. You'll like it." },
     };
     L.push_back(d);
   }
@@ -280,9 +284,9 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 9; d.name = "Harvest Ring"; d.chapter = CH2; d.realm = "Goldensweep";
-    d.line = "The harvest's in, and the road circles the old stones twice over. Things stir in the stubble.";
-    d.lesson = "The road rings the flame: keeps inside the ring see it twice. Bats swarm; mongooses dart.";
-    d.biome = Biome::Grassland; d.seed = 0x9C2D; d.weather = Weather::Clear;
+    d.line = "The harvest fair, in the rain. What's left of the circus is camped by the stones.";
+    d.lesson = "Thornboars charge when struck. Pip's Big Top slows and soaks them, and wet foes take the Spire hard.";
+    d.biome = Biome::Grassland; d.seed = 0x9C2D; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.road = { { 60, 455 }, { 130, 458 }, { 330, 480 }, { 500, 640 }, { 800, 728 }, { 1100, 650 }, { 1225, 455 }, { 1110, 265 }, { 800, 185 }, { 545, 265 }, { 520, 405 }, { 640, 470 }, { 770, 462 } };
     y.plots = { { 975, 290 }, { 975, 620 }, { 630, 610 }, { 275, 390 }, { 1335, 460 }, { 800, 800 }, { 1265, 280 }, { 390, 680 } };
@@ -295,10 +299,10 @@ std::vector<LevelDesign> build() {
       P(E::Structure, HOUSE, 1460, 330, 0), P(E::Structure, SCARECROW, 1040, 820, 0), P(E::Structure, SIGN, 220, 400, 0),
     };
     d.beats = {
-      { StoryBeat::Start, 0, "Corvin", "The road rings the stones before it reaches the flame. Build inside the ring and you'll see it twice." },
-      { StoryBeat::WaveStart, 1, "Corvin", "Bats, out of the barns. A swarm on the wind, and keeps drop them fast." },
-      { StoryBeat::WaveStart, 3, "Corvin", "Mongooses. Quick, and they dart across the road. Overlap your keeps." },
-      { StoryBeat::Victory, 0, "Corvin", "The stones are warm. Somebody laid them for this, long ago." },
+      { StoryBeat::Start, 0, "Ottilie", "The Big Top! Pip throws water: slowed, soaked, ready for lightning." },
+      { StoryBeat::WaveStart, 1, "Ottilie", "Thornboars. Hit one and it charges. Slow it first." },
+      { StoryBeat::WaveStart, 6, "Wren", "There's a note in the mud, in no hand I know: It has learned: arrows." },
+      { StoryBeat::Victory, 0, "Ottilie", "Pip's chosen you. He never chose anyone. Keep the tent." },
     };
     L.push_back(d);
   }
@@ -309,8 +313,8 @@ std::vector<LevelDesign> build() {
   {
     LevelDesign d;
     d.number = 10; d.name = "Eye of the Sweep"; d.chapter = CH2; d.realm = "Goldensweep";
-    d.line = "The wind turns round the great field like an eye. The tall grass is full of blades.";
-    d.lesson = "Two roads, one long loop. Elves wear leather; steady fire wears it down. The boss comes last.";
+    d.line = "The wind turns round the great field like an eye. The thorns we burned are walking again.";
+    d.lesson = "Two roads, one long loop. The boss comes back stronger: the Gloam learns.";
     d.biome = Biome::Grassland; d.seed = 0xA1E5; d.weather = Weather::Windy; d.purse = 420;
     auto& y = d.layout;
     y.road = { { 60, 565 }, { 130, 565 }, { 420, 600 }, { 700, 520 }, { 870, 385 }, { 1090, 300 }, { 1310, 375 }, { 1340, 560 }, { 1185, 690 }, { 985, 700 } };
@@ -327,233 +331,325 @@ std::vector<LevelDesign> build() {
     };
     d.beats = {
       { StoryBeat::Start, 0, "Corvin", "Two roads, west and north, and they loop the whole field. Mind the inside of the loop." },
-      { StoryBeat::WaveStart, 1, "Corvin", "Elves, out of the tall grass. Leather turns a little of every arrow; keep firing." },
-      { StoryBeat::WaveStart, 8, "Corvin", "That's Old Bramblehorn, and it's grown. Everything you have, now." },
-      { StoryBeat::Victory, 0, "Wren", "The second Embershard, humming in my hands. Corvin's coming with us." },
+      { StoryBeat::WaveStart, 8, "Corvin", "Bramblehorn. Regrown. Bigger. Everything you have, now." },
+      { StoryBeat::Victory, 0, "Gorran", "Tracked that beast across the whole plain. Gorran. I'll carry the heavy things." },
     };
     L.push_back(d);
   }
 
-  // ================================================================ levels 11-25: STAGE 2, paths + environment
-  // Drawn and checked in docs/designs/paths/paths.py (the source of these roads: edit there, paste here).
-  // The road in its realm's world (terrain and vegetation grown from the biome, biomes.cfg); no plots,
-  // props or waves yet. Next stages, once approved: plots, then props (docs/LEVEL_PIPELINE.md).
+  // ================================================================ levels 11-25 (story: docs/STORY.md)
+  // Roads drawn in docs/designs/paths/paths.py (approved; never changed here). Plots found on the built map
+  // by EW_SUGGEST with --plotcheck (clear ground, tent room, road coverage); vegetation grows from the biome.
   const char* CH3 = "Chapter III: Under the Old Wood";
   const char* CH4 = "Chapter IV: Still Water";
   const char* CH5 = "Chapter V: Where the Sun Fell";
   {   // 11. Wisp Wood: winding and narrow: many small bends under the trees
     LevelDesign d;
     d.number = 11; d.name = "Wisp Wood"; d.chapter = CH3; d.realm = "Elderhollow";
-    d.line = "1 in, 1 out, corner to corner: a winding diagonal under the trees.";
-    d.lesson = "Environment stage: the road in its world, for review.";
+    d.line = "Under the old wood the road winds like a lost thread. Wolves run the dark between the trunks.";
+    d.lesson = "Wolves are fast in packs. Splash breaks a pack: shells, blast arrows, Ottilie's embers.";
     d.biome = Biome::Forest; d.seed = 0xB197; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.lead = { 0, 4, 0.70f };   // the leading tree (VEGETATION.md)
     y.road = { { 0, 0 }, { 70, 60 }, { 200, 150 }, { 330, 140 }, { 430, 240 }, { 400, 380 }, { 500, 480 }, { 660, 440 }, { 760, 300 }, { 900, 260 }, { 1010, 360 }, { 980, 520 }, { 1060, 640 }, { 1220, 620 }, { 1330, 700 }, { 1480, 800 } };
+    y.plots = { { 875, 370 }, { 550, 380 }, { 310, 225 }, { 1185, 690 }, { 225, 80 }, { 900, 570 }, { 1450, 690 }, { 885, 465 } };
     y.widen = { { 660, 440, 18 } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Gorran", "Few places to build under these trees. Make each one count." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Wolves. Alone they're nothing. Together they're quick." },
+      { StoryBeat::Victory, 0, "Wren", "A letter on a dead keeper's tent: You carry the last coal. Put it down, child. A." },
+    };
     L.push_back(d);
   }
   {   // 12. The Clearing: a crooked corridor in, right round the clearing, then out to the south
     LevelDesign d;
     d.number = 12; d.name = "The Clearing"; d.chapter = CH3; d.realm = "Elderhollow";
-    d.line = "2 in (north, west), 1 out: two trails meet and circle the clearing.";
-    d.lesson = "Environment stage: the road in its world, for review.";
+    d.line = "Two trails meet and circle the clearing. Figures in leather step out of the ferns.";
+    d.lesson = "Elves wear leather that turns a little of every arrow. Heavy blows and steady fire wear it down.";
     d.biome = Biome::Forest; d.seed = 0xB1BC; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.lead = { 0, 0, 0.55f };   // the leading tree (VEGETATION.md)
     y.road = { { 720, 0 }, { 725, 90 }, { 690, 230 }, { 800, 330 }, { 1000, 330 }, { 1150, 430 }, { 1120, 620 }, { 930, 700 }, { 720, 650 }, { 600, 720 }, { 560, 800 } };
+    y.plots = { { 635, 320 }, { 720, 740 }, { 995, 620 }, { 1020, 430 }, { 335, 405 }, { 815, 250 }, { 620, 90 }, { 120, 500 } };
     y.widen = { { 1150, 430, 30 } };
     y.entries = { { { 0, 420 }, { 120, 422 }, { 330, 470 }, { 560, 420 }, { 800, 330 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Corvin", "Two trails, one clearing. They'll circle you." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Elves. Leather. Keep firing: it wears." },
+      { StoryBeat::Victory, 0, "Maren", "Old fireside tales, walking. The Gloam eats stories too." },
+    };
     L.push_back(d);
   }
   {   // 13. Rootways: over the roots: tight hairpins, up and down, working east
     LevelDesign d;
     d.number = 13; d.name = "Rootways"; d.chapter = CH3; d.realm = "Elderhollow";
-    d.line = "1 in, 2 out: hairpins over the roots, then the trail forks north and east.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Forest; d.seed = 0xB1E1; d.weather = Weather::Clear;
+    d.line = "Rain through the canopy. Hairpins over roots, and grey hounds that were never anyone's dogs.";
+    d.lesson = "Rain soaks everything: the Spire chains through wet packs. Hollow Hounds hunt in numbers.";
+    d.biome = Biome::Forest; d.seed = 0xB1E1; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.lead = { 0, 1, 0.65f };   // the leading tree (VEGETATION.md)
     y.road = { { 300, 900 }, { 302, 800 }, { 330, 600 }, { 440, 520 }, { 560, 600 }, { 600, 760 }, { 720, 790 }, { 820, 680 }, { 800, 520 }, { 880, 420 }, { 1030, 450 }, { 1120, 580 }, { 1260, 560 }, { 1330, 420 }, { 1490, 330 } };
+    y.plots = { { 695, 690 }, { 920, 510 }, { 430, 630 }, { 1200, 490 }, { 970, 285 }, { 395, 800 }, { 1440, 440 }, { 800, 380 }, { 850, 165 } };
     y.exits = { { { 880, 420 }, { 860, 300 }, { 940, 200 }, { 1000, 110 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Corvin", "Wet roots, tight bends. The Spire will love this." },
+      { StoryBeat::WaveStart, 1, "Gorran", "Hollow Hounds. The Gloam's own hunters. Hold them in the bends." },
+      { StoryBeat::Victory, 0, "Wren", "The trail forks to two flames past the roots. Both still lit." },
+    };
     L.push_back(d);
   }
   {   // 14. Camp Ruins: two trails, from the north and the east, meet in the ruined camp
     LevelDesign d;
     d.number = 14; d.name = "Camp Ruins"; d.chapter = CH3; d.realm = "Elderhollow";
-    d.line = "2 in, 2 out: a crossroads in the burnt camp, north and east in, west and south out.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Forest; d.seed = 0xB206; d.weather = Weather::Clear;
+    d.line = "The night caravan's camp, burnt to the ground. Something hops in the ash and the puddles.";
+    d.lesson = "Bog Hoppers spend half their time in the air: ground fire and shells miss them mid-hop.";
+    d.biome = Biome::Forest; d.seed = 0xB206; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.lead = { 1, 1, 0.75f };   // the leading tree (VEGETATION.md)
     y.road = { { 500, 0 }, { 505, 90 }, { 470, 220 }, { 560, 350 }, { 700, 430 }, { 800, 480 }, { 900, 560 }, { 960, 690 }, { 1100, 810 } };
+    y.plots = { { 695, 525 }, { 945, 490 }, { 680, 345 }, { 1320, 320 }, { 335, 595 }, { 560, 200 }, { 1055, 670 }, { 980, 330 }, { 405, 90 } };
     y.widen = { { 800, 480, 24 } };
     y.entries = { { { 1600, 300 }, { 1480, 302 }, { 1300, 250 }, { 1120, 330 }, { 960, 420 }, { 800, 480 } } };
     y.exits = { { { 800, 480 }, { 690, 590 }, { 520, 600 }, { 360, 660 }, { 220, 640 }, { 110, 620 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Ottilie", "This was our camp. The night caravan. I know these wagons." },
+      { StoryBeat::WaveStart, 1, "Gorran", "Hoppers. Shells land where they were. Arrows and lightning find them." },
+      { StoryBeat::WaveStart, 6, "Ottilie", "My clubs. In the ash. They were mine." },
+      { StoryBeat::Victory, 0, "Ottilie", "Whatever took the caravan, it went east. So do we." },
+    };
     L.push_back(d);
   }
   {   // 15. Heart of the Hollow: boss: one long spiral in to the flame at the wood's heart
     LevelDesign d;
     d.number = 15; d.name = "Heart of the Hollow"; d.chapter = CH3; d.realm = "Elderhollow";
-    d.line = "Boss: 3 in (north-east corner, west, south), all winding in to the flame at the heart.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Forest; d.seed = 0xB22B; d.weather = Weather::Clear;
+    d.line = "Snow at the heart of the wood. Three roads wind in, and the thorns are growing again.";
+    d.lesson = "Snow slows them and shortens burns: shells and slams love a bunched road. The boss returns.";
+    d.biome = Biome::Forest; d.seed = 0xB22B; d.weather = Weather::Snow;
     auto& y = d.layout;
     y.lead = { 0, 6, 0.60f };   // the leading tree (VEGETATION.md)
     y.road = { { 1600, 0 }, { 1520, 70 }, { 1350, 140 }, { 1150, 150 }, { 1000, 240 }, { 980, 380 }, { 900, 470 }, { 800, 450 } };
+    y.plots = { { 995, 560 }, { 1100, 270 }, { 285, 475 }, { 815, 810 }, { 600, 525 }, { 885, 370 }, { 1460, 175 }, { 945, 655 }, { 1185, 80 }, { 120, 370 }, { 765, 645 } };
     y.entries = { { { 0, 450 }, { 120, 452 }, { 250, 380 }, { 380, 420 }, { 470, 560 }, { 620, 600 }, { 760, 560 }, { 900, 470 } }, { { 700, 900 }, { 702, 800 }, { 780, 720 }, { 940, 740 }, { 1080, 640 }, { 1080, 480 }, { 980, 380 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Gorran", "Snow in the Hollow. They'll walk slow and bunch up. Good for the Mortar." },
+      { StoryBeat::WaveStart, 9, "Corvin", "Bramblehorn, wearing the wood now. Again." },
+      { StoryBeat::Victory, 0, "Wren", "The third Embershard. Another letter: You light them, and you'll have to watch them go out." },
+    };
     L.push_back(d);
   }
   {   // 16. Between the Ponds: two broad sweeps, north round one pond and south round the next
     LevelDesign d;
     d.number = 16; d.name = "Between the Ponds"; d.chapter = CH4; d.realm = "Stillmere Downs";
-    d.line = "1 in, 1 out, east to west: two broad sweeps round two ponds.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Downs; d.seed = 0xB250; d.weather = Weather::Clear;
+    d.line = "The downs open out. The ponds are too still, and the slime that crawls out of them splits.";
+    d.lesson = "Ink Slimes split when they die. Splash and burning ground finish the pieces; rain soaks them for the Spire.";
+    d.biome = Biome::Downs; d.seed = 0xB250; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.lead = { 0, 3, 0.55f };   // the leading tree (VEGETATION.md)
     y.road = { { 1600, 650 }, { 1480, 652 }, { 1250, 700 }, { 1050, 600 }, { 1000, 400 }, { 1050, 220 }, { 900, 130 }, { 700, 170 }, { 620, 350 }, { 640, 560 }, { 520, 740 }, { 300, 760 }, { 180, 640 }, { 110, 520 } };
+    y.plots = { { 935, 210 }, { 395, 690 }, { 1235, 630 }, { 780, 210 }, { 550, 525 }, { 1100, 500 }, { 250, 595 }, { 1485, 730 }, { 525, 345 } };
     y.ponds = { { { 820, 310 }, 120, 66, 0 } };   // lake spawns (waves: from lake)
     y.coast = { 2, 985 };   // the sea along the south: a beach below the road
     y.widen = { { 300, 760, 22 } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Maren", "Still water. Watch the ponds: things climb out." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Slime. Kill it and you get two. Splash them." },
+      { StoryBeat::Victory, 0, "Wren", "The sea's on the edge of the downs. Grey, quiet, listening." },
+    };
     L.push_back(d);
   }
   {   // 17. The Stone Ring: three-quarters round an old ring of standing stones
     LevelDesign d;
     d.number = 17; d.name = "The Stone Ring"; d.chapter = CH4; d.realm = "Stillmere Downs";
-    d.line = "1 in, 2 out: round the ring of stones, then west and north-west.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Downs; d.seed = 0xB275; d.weather = Weather::Clear;
+    d.line = "Snow on the standing stones. The old dead lie down, and get up again.";
+    d.lesson = "Bonewalkers rise once. Burns and shells on the bones finish them for good.";
+    d.biome = Biome::Downs; d.seed = 0xB275; d.weather = Weather::Snow;
     auto& y = d.layout;
     y.lead = { 1, 3, 0.70f };   // the leading tree (VEGETATION.md)
     y.road = { { 1180, 900 }, { 1175, 800 }, { 1120, 640 }, { 1110, 440 }, { 1000, 250 }, { 820, 170 }, { 640, 220 }, { 540, 380 }, { 560, 560 }, { 450, 660 }, { 280, 640 }, { 110, 540 } };
+    y.plots = { { 635, 405 }, { 430, 585 }, { 490, 260 }, { 815, 235 }, { 1080, 800 }, { 970, 345 }, { 1210, 585 }, { 165, 225 }, { 275, 560 } };
     y.widen = { { 1110, 440, 20 } };
     y.exits = { { { 540, 380 }, { 420, 300 }, { 260, 200 }, { 130, 110 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Maren", "The stone ring. Lanternwrights laid it, long ago." },
+      { StoryBeat::WaveStart, 1, "Gorran", "They fell. They're getting up. Hit the bones." },
+      { StoryBeat::Victory, 0, "Maren", "Rest now, whoever you were." },
+    };
     L.push_back(d);
   }
   {   // 18. The Ford: west along the far bank, across the ford, back east along the near bank
     LevelDesign d;
     d.number = 18; d.name = "The Ford"; d.chapter = CH4; d.realm = "Stillmere Downs";
-    d.line = "3 in from the north (two corners and the middle), one ford, 1 out south.";
-    d.lesson = "Environment stage: the road in its world, for review.";
+    d.line = "Dusk at the ford. Two roads from the north, the lake, and shapes that are only there when they want to be.";
+    d.lesson = "Shades phase out of reach. The Firefly Jar lights them: a lit foe cannot phase, and everything strikes it harder.";
     d.biome = Biome::Downs; d.seed = 0xB29A; d.weather = Weather::Clear;
     auto& y = d.layout;
     y.lead = { 0, 4, 0.60f };   // the leading tree (VEGETATION.md)
     y.road = { { 800, 0 }, { 802, 90 }, { 760, 230 }, { 800, 380 }, { 800, 470 }, { 680, 580 }, { 700, 720 }, { 860, 780 }, { 1000, 700 }, { 1120, 790 } };
+    y.plots = { { 695, 390 }, { 815, 680 }, { 900, 320 }, { 575, 270 }, { 705, 105 }, { 155, 190 }, { 980, 810 }, { 1200, 200 }, { 790, 585 }, { 1520, 165 } };
     y.ponds = { { { 310, 560 }, 300, 165, 0 } };   // lake spawns (waves: from lake)
     y.widen = { { 800, 420, 34 } };
     y.riverLine = { { 1750, 640 }, { 1450, 610 }, { 1180, 600 }, { 940, 560 }, { 760, 510 }, { 640, 500 }, { 480, 540 }, { 330, 560 } };   // from the east, over the ford, into the lake
     y.entries = { { { 0, 0 }, { 80, 70 }, { 240, 150 }, { 400, 260 }, { 560, 380 }, { 800, 380 } }, { { 1600, 0 }, { 1520, 70 }, { 1360, 180 }, { 1180, 300 }, { 1000, 400 }, { 800, 470 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Maren", "Fireflies in a jar: the Lanternwrights' oldest trick. Light finds what hides." },
+      { StoryBeat::WaveStart, 1, "Corvin", "Shades. Gone, then not. Light them." },
+      { StoryBeat::Victory, 0, "Wren", "The ford is lit on both banks." },
+    };
     L.push_back(d);
   }
   {   // 19. Sunk Chapel: a horseshoe round the drowned chapel: in at the top, out at the top
     LevelDesign d;
     d.number = 19; d.name = "Sunk Chapel"; d.chapter = CH4; d.realm = "Stillmere Downs";
-    d.line = "1 in, 1 out on the same side: a horseshoe round the drowned chapel.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Downs; d.seed = 0xB2BF; d.weather = Weather::Clear;
+    d.line = "Rain on the drowned chapel. A runner in black sidesteps every arrow.";
+    d.lesson = "The Shinobi dodges arrows and bolts, never a lit foe, a shell or a hero. The Crimson Shinobi comes last.";
+    d.biome = Biome::Downs; d.seed = 0xB2BF; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.lead = { 0, 7, 0.75f };   // the leading tree (VEGETATION.md)
     y.road = { { 420, 0 }, { 428, 90 }, { 380, 260 }, { 330, 460 }, { 410, 650 }, { 580, 770 }, { 760, 650 }, { 940, 770 }, { 1130, 690 }, { 1240, 480 }, { 1200, 280 }, { 1160, 120 } };
+    y.plots = { { 550, 670 }, { 995, 680 }, { 1150, 450 }, { 335, 105 }, { 1280, 225 }, { 275, 295 }, { 755, 750 }, { 250, 525 }, { 1090, 610 }, { 285, 620 } };
     y.ponds = { { { 680, 440 }, 270, 148, 0 } };   // lake spawns (waves: from lake)
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Ottilie", "Rain again. At least it's the Spire's weather." },
+      { StoryBeat::WaveStart, 1, "Ottilie", "That's from our show. The shadow-runner. That's our act!" },
+      { StoryBeat::WaveStart, 7, "Wren", "A face in the chapel pool, not mine: I kept your circus's stories safe. A." },
+      { StoryBeat::Victory, 0, "Ottilie", "He's wearing our stories. Aldric. I'll take them back." },
+    };
     L.push_back(d);
   }
   {   // 20. The Great Pond: boss: a short causeway straight over the pond, and the long shore road
     LevelDesign d;
     d.number = 20; d.name = "The Great Pond"; d.chapter = CH4; d.realm = "Stillmere Downs";
-    d.line = "Boss: 2 in (west, south-west corner), 2 out (east, north): causeway and shore.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Downs; d.seed = 0xB2E4; d.weather = Weather::Clear;
+    d.line = "The great pond, under a downpour. Something big is breathing under the causeway.";
+    d.lesson = "The boss rises from the water. Then the first Crowned: stronger than any boss, and it shrugs off control.";
+    d.biome = Biome::Downs; d.seed = 0xB2E4; d.weather = Weather::Rain;
     auto& y = d.layout;
     y.lead = { 0, 9, 0.50f };   // the leading tree (VEGETATION.md)
     y.road = { { 0, 300 }, { 130, 302 }, { 400, 330 }, { 700, 300 }, { 950, 330 }, { 1150, 420 }, { 1300, 470 }, { 1480, 460 } };
+    y.plots = { { 1175, 355 }, { 1185, 510 }, { 1005, 250 }, { 1460, 380 }, { 320, 825 }, { 935, 630 }, { 140, 370 }, { 430, 260 }, { 755, 825 }, { 740, 235 }, { 70, 750 }, { 935, 415 } };
     y.ponds = { { { 550, 540 }, 280, 154, 0 } };   // lake spawns (waves: from lake)
     y.widen = { { 950, 330, 22 } };
     y.entries = { { { 0, 900 }, { 90, 820 }, { 300, 760 }, { 600, 780 }, { 900, 720 }, { 1100, 600 }, { 1150, 420 } } };
     y.exits = { { { 1300, 470 }, { 1250, 300 }, { 1100, 180 }, { 1000, 100 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Maren", "Causeway and shore. Two roads in, two flames." },
+      { StoryBeat::WaveStart, 10, "Gorran", "Bramblehorn, out of the pond. It's wearing the water now." },
+      { StoryBeat::WaveStart, 11, "Maren", "A crown on that wolf. The Gloam has crowned its best. Everything on it!" },
+      { StoryBeat::Victory, 0, "Wren", "The fourth Embershard, cold from the water. One more, on the heights." },
+    };
     L.push_back(d);
   }
   {   // 21. Switchbacks: three hard switchbacks up the face of the slope
     LevelDesign d;
     d.number = 21; d.name = "Switchbacks"; d.chapter = CH5; d.realm = "Sunfall Heights";
-    d.line = "1 in, 1 out, south to north: three hard switchbacks up the slope.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Heights; d.seed = 0xB309; d.weather = Weather::Clear;
+    d.line = "Wind on the switchbacks. A robed figure walks among them, and arrows break on its light.";
+    d.lesson = "The Magus wards those near him. Kill him first: the Keep's targeting, Corvin's mark.";
+    d.biome = Biome::Heights; d.seed = 0xB309; d.weather = Weather::Windy;
     auto& y = d.layout;
     y.lead = { 1, 5, 0.70f };   // the leading tree (VEGETATION.md)
     y.road = { { 1250, 900 }, { 1250, 825 }, { 1180, 775 }, { 500, 770 }, { 420, 735 }, { 405, 600 }, { 490, 530 }, { 1150, 520 }, { 1230, 480 }, { 1240, 330 }, { 1160, 275 }, { 520, 270 }, { 440, 235 }, { 425, 110 } };
+    y.plots = { { 515, 680 }, { 550, 200 }, { 1125, 440 }, { 1100, 345 }, { 560, 595 }, { 1055, 705 }, { 740, 705 }, { 840, 595 }, { 815, 200 }, { 1355, 810 } };
     y.widen = { { 1190, 520, 22 } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Corvin", "Three switchbacks. The wind's behind them." },
+      { StoryBeat::WaveStart, 1, "Ottilie", "The star-priest from our show. His ward soaks your blows: him first!" },
+      { StoryBeat::Victory, 0, "Wren", "From the top you can see the crater. It's still smoking." },
+    };
     L.push_back(d);
   }
   {   // 22. Three Roads: three mountain roads meet at the cairn, one road on to the flame
     LevelDesign d;
     d.number = 22; d.name = "Three Roads"; d.chapter = CH5; d.realm = "Sunfall Heights";
-    d.line = "1 in from the west, 3 out: at the cairn the road splits north, east and south.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Heights; d.seed = 0xB32E; d.weather = Weather::Clear;
+    d.line = "Ash falls on the three roads. A djinn of smokeless fire walks out of it, laughing at the flames.";
+    d.lesson = "Ash makes fire strong, but the Ifrit can't burn. The Spire, shells and Pip's water answer it.";
+    d.biome = Biome::Heights; d.seed = 0xB32E; d.weather = Weather::Ash;
     auto& y = d.layout;
     y.lead = { 0, 8, 0.55f };   // the leading tree (VEGETATION.md)
     y.road = { { 0, 450 }, { 130, 450 }, { 330, 330 }, { 520, 330 }, { 650, 450 }, { 900, 470 }, { 1100, 390 }, { 1300, 470 }, { 1480, 460 } };
+    y.plots = { { 840, 405 }, { 600, 535 }, { 585, 285 }, { 1140, 475 }, { 120, 370 }, { 790, 165 }, { 780, 765 }, { 1340, 405 }, { 800, 570 }, { 320, 415 } };
     y.widen = { { 650, 450, 30 } };
     y.exits = { { { 650, 450 }, { 700, 300 }, { 860, 220 }, { 930, 100 } }, { { 650, 450 }, { 660, 620 }, { 820, 700 }, { 960, 800 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Ottilie", "Ash. My fire will roar. Oh no." },
+      { StoryBeat::WaveStart, 1, "Ottilie", "The Ifrit. Fire is his. Use anything else." },
+      { StoryBeat::Victory, 0, "Corvin", "Three roads, one cairn, and we're still here." },
+    };
     L.push_back(d);
   }
   {   // 23. Fortified Pass: a narrow pass with two gate chicanes, east to west
     LevelDesign d;
     d.number = 23; d.name = "Fortified Pass"; d.chapter = CH5; d.realm = "Sunfall Heights";
-    d.line = "2 in from the east, through one chicaned pass, 2 out to the west: an hourglass.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Heights; d.seed = 0xB353; d.weather = Weather::Clear;
+    d.line = "Snow in the pass between the cliffs and the sea. Heavy bark-backed things climb through it.";
+    d.lesson = "Husks are large and armoured: blast arrows and shells crack bark. Snow bunches them for the Mortar.";
+    d.biome = Biome::Heights; d.seed = 0xB353; d.weather = Weather::Snow;
     auto& y = d.layout;
     y.lead = { 1, 8, 0.65f };   // the leading tree (VEGETATION.md)
     y.coast = { 1, 40 };   // the sea along the north: the pass runs above the beach
     y.road = { { 1600, 250 }, { 1470, 252 }, { 1300, 330 }, { 1150, 500 }, { 1000, 420 }, { 880, 520 }, { 760, 440 }, { 640, 540 }, { 500, 480 }, { 330, 380 }, { 110, 300 } };
+    y.plots = { { 575, 440 }, { 1125, 390 }, { 320, 465 }, { 1355, 595 }, { 1440, 330 }, { 285, 610 }, { 1005, 525 }, { 1400, 825 }, { 180, 405 }, { 180, 680 }, { 1320, 465 } };
     y.widen = { { 1150, 500, 30 } };
     y.entries = { { { 1600, 900 }, { 1520, 820 }, { 1380, 700 }, { 1250, 620 }, { 1150, 500 } } };
     y.exits = { { { 500, 480 }, { 420, 600 }, { 280, 700 }, { 130, 790 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Gorran", "The old keeps stand empty in the pass. Ours will do." },
+      { StoryBeat::WaveStart, 1, "Gorran", "Husks. Bark a hand thick. Shells and blast arrows." },
+      { StoryBeat::Victory, 0, "Maren", "The pass is ours. The crater's next." },
+    };
     L.push_back(d);
   }
   {   // 24. Crater Rim: up onto the rim and round it in hard straight legs, down the far side
     LevelDesign d;
     d.number = 24; d.name = "Crater Rim"; d.chapter = CH5; d.realm = "Sunfall Heights";
-    d.line = "2 in from the south corners, up both sides of the rim: a pincer meeting below the flame.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Heights; d.seed = 0xB378; d.weather = Weather::Clear;
+    d.line = "Ash on the crater rim. The demon of the epics climbs both sides, and slows barely hold him.";
+    d.lesson = "The Rakshasa shrugs half of any slow and rages when hurt. Burns and the Spire wear him down.";
+    d.biome = Biome::Heights; d.seed = 0xB378; d.weather = Weather::Ash;
     auto& y = d.layout;
     y.lead = { 1, 4, 0.75f };   // the leading tree (VEGETATION.md)
     y.road = { { 0, 900 }, { 90, 820 }, { 220, 680 }, { 300, 520 }, { 420, 420 }, { 600, 380 }, { 800, 380 }, { 830, 280 }, { 760, 200 }, { 800, 110 } };
+    y.plots = { { 720, 320 }, { 1065, 450 }, { 465, 475 }, { 1235, 570 }, { 95, 705 }, { 1510, 705 }, { 360, 595 }, { 885, 200 }, { 935, 320 }, { 200, 825 }, { 1400, 825 } };
     y.ponds = { { { 800, 600 }, 255, 135, 0 } };   // lake spawns (waves: from lake)
     y.rim = { 800, 620, 470, 250 }; y.river = 0;   // the crater: the road climbs onto its rim, the lake lies in the bowl
     y.entries = { { { 1600, 900 }, { 1510, 820 }, { 1380, 680 }, { 1300, 520 }, { 1180, 420 }, { 1000, 380 }, { 800, 380 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Corvin", "Both sides of the rim. They'll meet under the flame." },
+      { StoryBeat::WaveStart, 1, "Ottilie", "The Rakshasa. Slows hold him half. Burn him." },
+      { StoryBeat::Victory, 0, "Wren", "The fifth Embershard, lying in the open. Too easy." },
+    };
     L.push_back(d);
   }
   {   // 25. The Crater: boss: two ramps spiral down into the crater bowl, round the north and round the south
     LevelDesign d;
     d.number = 25; d.name = "The Crater"; d.chapter = CH5; d.realm = "Sunfall Heights";
-    d.line = "Boss: 4 in, one from every corner, round the bowl and down to the flame.";
-    d.lesson = "Environment stage: the road in its world, for review.";
-    d.biome = Biome::Heights; d.seed = 0xB39D; d.weather = Weather::Clear;
+    d.line = "Ash over the crater where the Sunforge stood. Four roads go down into the bowl.";
+    d.lesson = "Four roads, the boss of glass, and the Crowned. Everything you have, everything you've learned.";
+    d.biome = Biome::Heights; d.seed = 0xB39D; d.weather = Weather::Ash;
     auto& y = d.layout;
     y.lead = { 1, 9, 0.60f };   // the leading tree (VEGETATION.md)
     y.road = { { 1600, 0 }, { 1500, 90 }, { 1330, 200 }, { 1250, 380 }, { 1240, 560 }, { 1120, 700 }, { 900, 740 }, { 680, 720 }, { 520, 620 }, { 500, 450 }, { 560, 330 }, { 700, 300 }, { 820, 360 }, { 800, 450 } };
+    y.plots = { { 430, 630 }, { 670, 390 }, { 1270, 680 }, { 1340, 380 }, { 585, 500 }, { 465, 310 }, { 740, 670 }, { 1440, 210 }, { 1150, 500 }, { 130, 200 }, { 1520, 750 }, { 275, 825 }, { 980, 655 } };
     y.widen = { { 900, 740, 24 } };
     y.rim = { 800, 500, 600, 380 }; y.river = 0;   // the bowl: the four roads come over the rim and spiral down
     y.entries = { { { 0, 0 }, { 90, 80 }, { 250, 200 }, { 380, 330 }, { 500, 450 } }, { { 0, 900 }, { 90, 820 }, { 250, 760 }, { 420, 720 }, { 520, 620 } }, { { 1600, 900 }, { 1510, 820 }, { 1380, 760 }, { 1240, 560 } } };
     y.spawn = 3;
+    d.beats = {
+      { StoryBeat::Start, 0, "Wren", "Four roads into the bowl. Here the Sunforge stood." },
+      { StoryBeat::WaveStart, 11, "Gorran", "Bramblehorn, made of glass now. Last time." },
+      { StoryBeat::WaveStart, 12, "Maren", "Crowned ones, two of them. Hold, Wren." },
+      { StoryBeat::Victory, 0, "Wren", "The shards are pulling me down, through the crater's floor. Pip's in the lantern light. The road goes on, under the world." },
+    };
     L.push_back(d);
   }
 
@@ -956,7 +1052,7 @@ LevelPlan planFor(const LevelDesign& d) {
   p.source = "code";
   for (auto& w : d.waves) for (auto& k : w.packs) if (std::find(p.roster.begin(), p.roster.end(), k.kind) == p.roster.end()) p.roster.push_back(k.kind);
   loadWaveFile(wavesPath(d.number), p);   // the curated file wins
-  // Every campaign level's enemies are planned before the game, the same on every play (docs/WAVES.md):
+  // Every campaign level's enemies are planned before the game, the same on every play (docs/CAMPAIGN.md):
   // a level without written waves is unfinished (its waves stage, docs/LEVEL_PIPELINE.md, is not done).
   if (p.written.empty()) { std::fprintf(stderr, "level %d: no wave file yet: its waves are a generated placeholder, not the game\n", d.number); p.source = "placeholder"; }
   return p;

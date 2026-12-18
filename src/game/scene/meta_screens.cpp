@@ -35,16 +35,21 @@ float wrap(const char* s, float x, float y, float w, int size, Color c, bool sha
   return y;
 }
 
-void gemCount(float right, float cy) {   // centred on cy
+void gemCount(float right, float cy) {   // centred on cy: the gems, and before them the Heartflames to spend
   const char* g = TextFormat("%d", meta().gems);
   const float tw = ui::measure(g, 30).x;
   pui::gem(right - tw - 28, cy);
   pui::label(g, right, cy, 30, GEM_TXT, 2);
+  const float fr = right - tw - 64;
+  const char* fl = TextFormat("%d", meta().flames());
+  const float fw = ui::measure(fl, 30).x;
+  pui::flame(fr - fw - 24, cy, (float)GetTime());
+  pui::label(fl, fr, cy, 30, { 255, 196, 120, 255 }, 2);
 }
 
 /** A smooth button for the sheets: a filled rounded body with a lit top edge (lifts and brightens
  *  under the hand), its word in the pixel type, and a price after a thin divider (cost 0: none). */
-bool pill(Rectangle r, const char* word, int cost, bool enabled, Color fill) {
+bool pill(Rectangle r, const char* word, int cost, bool enabled, Color fill, bool flamePrice = false) {
   const Vector2 m = GetMousePosition();
   const bool hot = enabled && CheckCollisionPointRec(m, r);
   if (CheckCollisionPointRec(m, r)) ui::markConsumed();
@@ -66,7 +71,8 @@ bool pill(Rectangle r, const char* word, int cost, bool enabled, Color fill) {
     float x = std::round(b.x + b.width / 2 - tw / 2);
     pui::label(word, x, cy, 20, tc); x += ww + gap;
     DrawRectangle((int)x, (int)(cy - 11), 1, 22, Fade(tc, 0.35f)); x += 1 + gap;
-    pui::gem(x + gemW / 2, cy); x += gemW + 8;
+    if (flamePrice) pui::flame(x + gemW / 2, cy, (float)GetTime()); else pui::gem(x + gemW / 2, cy);
+    x += gemW + 8;
     pui::label(n, x, cy, 20, tc);
   }
   ui::setFace(f);
@@ -187,8 +193,10 @@ template <class Step> bool upgradeTrack(float rx, float rr, float& y, int up, bo
   const Rectangle b = { rr - 230, y - 4, 230, 52 };
   bool buy = false;
   if (up >= UP_STEPS) pixelText("ALL UPGRADES", rr, y + 22, 20, ui::GILT, 2);
-  else buy = pill(b, "UPGRADE", step(up).gems, open, ui::tone({ 168, 72, 36, 255 }, { 96, 66, 160, 255 }));
+  else buy = pill(b, "UPGRADE", step(up).gems, open, ui::tone({ 168, 72, 36, 255 }, { 96, 66, 160, 255 }), flameStep(up));
   y += 60;
+  pixelText("I-III COST GEMS   IV-V COST HEARTFLAMES, THE THREE FLAMES OF EACH LEVEL", rx, y + 6, 16, Fade(ui::CREAM, 0.4f), 0);
+  y += 26;
   return buy;
 }
 }   // namespace
@@ -245,56 +253,81 @@ void WorldScene::note(const std::string& s) { sheetMsg = s; sheetMsgT = 2.6f; }
 // sound and loading on the right); each row its name and its choices as one rounded track.
 void WorldScene::drawSettings() {
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  DrawRectangle(0, 0, (int)SW, (int)SH, ui::tone({ 10, 8, 12, 110 }, { 8, 8, 16, 120 }));   // over a busy scene: a little darker than the sheets
+  // an opaque backdrop (nothing of the scene shows through): a deep hearth-dark wash, a warm glow low down
+  DrawRectangleGradientV(0, 0, (int)SW, (int)SH, ui::tone({ 24, 18, 16, 255 }, { 16, 14, 26, 255 }), ui::tone({ 12, 9, 8, 255 }, { 8, 7, 14, 255 }));
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawCircleGradient((int)(SW / 2), (int)(SH * 1.05f), SH * 0.75f, ui::tone({ 46, 22, 8, 255 }, { 26, 16, 44, 255 }), { 0, 0, 0, 255 });
+  EndBlendMode();
   if (sheetTop("SETTINGS", uiT, "")) { settingsOpen = false; return; }
-  const float rowH = 52, segH = 36;
+  const float rowH = std::round(std::clamp(SH * 0.05f, 38.0f, 52.0f)), segH = std::round(rowH * 0.7f);
   // one box: its title over it, rows inside; each row returns the choice clicked
   struct Box { float x, w, y; };
   auto boxAt = [&](float x, float w, float& y, const char* title, int rows) {
     pixelText(title, x, y, 20, Fade(ui::CREAM, 0.6f), 0);
-    y += 26;
-    const Rectangle b = { x, y, w, 16 + rows * rowH };
+    y += 24;
+    const Rectangle b = { x, y, w, 12 + rows * rowH };
     glass(b);
-    Box bx = { x, w, y + 8 };
-    y = b.y + b.height + 34;
+    Box bx = { x, w, y + 6 };
+    y = b.y + b.height + 26;
     return bx;
   };
   auto row = [&](Box& b, const char* name, const char* const* opt, int n, int cur) {
     const float cy = b.y + rowH / 2;
     ui::text(name, b.x + 24, cy - 11, 20, ui::CREAM);
-    float ow = 70;   // every choice as wide as the longest, with room
-    for (int k = 0; k < n; k++) ow = std::max(ow, ui::measure(opt[k], 16).x + 36);
+    float ow = 64;   // every choice as wide as the longest, with room
+    for (int k = 0; k < n; k++) ow = std::max(ow, ui::measure(opt[k], 16).x + 30);
     const float sw = ow * n;
     const int out = segmented({ b.x + b.w - 20 - sw, std::round(cy - segH / 2), sw, segH }, opt, n, cur);
     b.y += rowH;
     return out;
   };
-  static const char* ONOFF[] = { "Off", "On" };
-  const float lx = std::round(SW * 0.08f), rx = std::round(SW * 0.52f), cw = std::round(SW * 0.40f);
-  float ly = std::round(SH * 0.18f), ry = ly;
+  auto toggle = [&](Box& b, const char* name, bool& v) {   // On / Off; returns true when changed
+    static const char* ONOFF[] = { "Off", "On" };
+    const int cur = v ? 1 : 0, n = row(b, name, ONOFF, 2, cur);
+    if (n == cur) return false;
+    v = n == 1; return true;
+  };
+  const float lx = std::round(SW * 0.07f), rx = std::round(SW * 0.52f), cw = std::round(SW * 0.41f);
+  float ly = std::round(SH * 0.16f), ry = ly;
   {
-    Box b = boxAt(lx, cw, ly, "DISPLAY", 2);
+    Box b = boxAt(lx, cw, ly, "DISPLAY", 4);
     static const char* DM[] = { "Window", "Fullscreen" };
     const int cur = gfx.fullscreen ? 1 : 0, n = row(b, "Screen", DM, 2, cur);
     if (n != cur) { gfx.fullscreen = n == 1; app.setFullscreen(gfx.fullscreen); gfx.save("settings.cfg"); }
     static const char* PRE[] = { "Low", "Medium", "High" };
     const int sel = gfx.preset <= 2 ? gfx.preset : -1, ns = row(b, "Quality", PRE, 3, sel);
     if (ns != sel) { const int og = gfx.grass, os = gfx.surroundings; gfx.applyPreset(ns); applyGfx(og != gfx.grass || os != gfx.surroundings); }
+    static const char* FPS[] = { "30", "60", "Screen", "No cap" };
+    const int nf = row(b, "Frame rate", FPS, 4, gfx.fps);
+    if (nf != gfx.fps) { gfx.fps = nf; applyGfx(false); }
+    if (toggle(b, "V-sync", gfx.vsync)) applyGfx(false);
   }
   {
-    Box b = boxAt(lx, cw, ly, "COMFORT", 4);
+    Box b = boxAt(lx, cw, ly, "COMFORT", 5);
     static const char* PART[] = { "Off", "Reduced", "Full" };
     const int np = row(b, "Particles", PART, 3, gfx.particles);
     if (np != gfx.particles) { gfx.particles = np; gfx.preset = GfxSettings::Custom; applyGfx(false); }
     struct T { const char* n; bool* v; };
     const T ts[] = { { "Weather", &gfx.weather }, { "Day and night", &gfx.timeOfDay }, { "Soft focus at the edges", &gfx.tilt } };
-    for (const T& t : ts) {
-      const int cur = *t.v ? 1 : 0, n = row(b, t.n, ONOFF, 2, cur);
-      if (n != cur) { *t.v = n == 1; gfx.preset = GfxSettings::Custom; applyGfx(false); }
-    }
+    for (const T& t : ts) if (toggle(b, t.n, *t.v)) { gfx.preset = GfxSettings::Custom; applyGfx(false); }
+    if (toggle(b, "Screen shake", gfx.shake)) gfx.save("settings.cfg");
   }
   {
-    Box b = boxAt(rx, cw, ry, "SOUND", 3);
+    Box b = boxAt(rx, cw, ry, "PLAY", 5);
+    static const char* BARS[] = { "Off", "Hurt", "Always" };
+    const int nb = row(b, "Health bars", BARS, 3, gfx.bars);
+    if (nb != gfx.bars) { gfx.bars = nb; applyGfx(false); }
+    static const char* FF[] = { "2x", "3x", "4x" };
+    const int nf = row(b, "Fast forward", FF, 3, gfx.fastMax);
+    if (nf != gfx.fastMax) { gfx.fastMax = nf; gfx.save("settings.cfg"); }
+    if (toggle(b, "Pause when away", gfx.awayPause)) gfx.save("settings.cfg");
+    static const char* LM[] = { "Classic", "Live build" };
+    const int cl = gfx.stagedLoad ? 1 : 0, nl = row(b, "Level loading", LM, 2, cl);
+    if (nl != cl) { gfx.stagedLoad = nl == 1; gfx.save("settings.cfg"); }
+    if (toggle(b, "Ember cursor", gfx.emberCursor)) gfx.save("settings.cfg");
+  }
+  {
+    Box b = boxAt(rx, cw, ry, "SOUND", 4);
     static const char* VOL[] = { "Off", "Soft", "Medium", "Full" };
     const int nm = row(b, "Music", VOL, 4, gfx.musicVol);
     const int ne = row(b, "Nature", VOL, 4, gfx.fxVol);
@@ -305,14 +338,9 @@ void WorldScene::drawSettings() {
       sound::setVolumes(GfxSettings::level(nm), GfxSettings::level(ne), GfxSettings::level(nf));
       if (sfxChanged) sound::play("test_sfx", 0.9f, 0, 1.0f, 0.0f);
     }
+    if (toggle(b, "Quiet when away", gfx.awayQuiet)) gfx.save("settings.cfg");
   }
-  {
-    Box b = boxAt(rx, cw, ry, "LOADING", 1);
-    static const char* LM[] = { "Classic", "On-screen" };
-    const int cur = gfx.stagedLoad ? 1 : 0, n = row(b, "Level loading", LM, 2, cur);
-    if (n != cur) { gfx.stagedLoad = n == 1; gfx.save("settings.cfg"); }
-  }
-  ui::text("Quality sets the shadows, reflections, glow, grass and the land around.", rx, ry - 14, 16, ui::DIM);
+  ui::text("Quality sets the shadows, reflections, glow, grass and the land around.", lx, std::min(ly - 12, SH - 34), 16, ui::DIM);
 }
 
 // ---------------------------------------------------------------- tower upgrades
@@ -362,8 +390,8 @@ void WorldScene::drawUpgrades() {
   }
   if (upgradeTrack(rx, rr, y, up, open, ti.tint, [&](int s2) -> const UpStep& { return towerStep(t, s2); }, uiT)) {
     const UpStep& st = towerStep(t, up);
-    if (g.gems < st.gems) note("Not enough gems: win levels and their flames");
-    else { g.gems -= st.gems; g.towerUp[t]++; saveProgress(); note(TextFormat("%s: %s", ti.name, st.name)); }
+    if (!g.pay(up, st.gems)) note(flameStep(up) ? "Not enough Heartflames: win levels with flames to spare" : "Not enough gems: win levels and their flames");
+    else { g.towerUp[t]++; saveProgress(); note(TextFormat("%s: %s", ti.name, st.name)); }
   }
   if (sheetMsgT > 0) {
     sheetMsgT -= GetFrameTime();
@@ -470,8 +498,8 @@ void WorldScene::drawHeroes() {
   // ---- the upgrades
   if (upgradeTrack(rx, rr, y, up, owned, d.tint, [&](int s2) -> const UpStep& { return heroStep(h, s2); }, uiT)) {
     const UpStep& nx = heroStep(h, up);
-    if (g.gems < nx.gems) note("Not enough gems: win levels and their flames");
-    else { g.gems -= nx.gems; g.heroUp[h]++; saveProgress(); note(TextFormat("%s: %s", d.name, nx.name)); }
+    if (!g.pay(up, nx.gems)) note(flameStep(up) ? "Not enough Heartflames: win levels with flames to spare" : "Not enough gems: win levels and their flames");
+    else { g.heroUp[h]++; saveProgress(); note(TextFormat("%s: %s", d.name, nx.name)); }
   }
   if (sheetMsgT > 0) {   // a short answer to a click (not enough gems...)
     sheetMsgT -= GetFrameTime();

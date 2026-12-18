@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember &amp; Coals: audio review</title>
+<style>
+:root{--bg:#141016;--panel:#201a22;--line:#3a2e3c;--gilt:#f0c27a;--cream:#ece4d4;--dim:#9a8e80;--ember:#a8482a;--ok:#8fce7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--cream);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:rgba(20,16,22,.96);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+h1{margin:0;font-size:20px;color:var(--gilt);letter-spacing:.06em;font-weight:600}
+.count{color:var(--dim)}
+.sp{flex:1}
+button{font:inherit;border:0;border-radius:18px;padding:8px 18px;cursor:pointer;color:#fff6e6;background:var(--ember)}
+button.ghost{background:transparent;color:var(--cream);border:1px solid var(--line)}
+button:hover{filter:brightness(1.12)}
+main{max-width:1100px;margin:0 auto;padding:10px 24px 80px}
+.intro{color:var(--dim);margin:18px 0 8px}
+details{margin:10px 0}summary{cursor:pointer;color:var(--gilt);font-size:15px;letter-spacing:.1em;text-transform:uppercase;padding:10px 0;font-weight:600}summary .n{color:var(--dim);letter-spacing:0;text-transform:none;font-weight:400;margin-left:10px}
+.round{color:var(--cream);font-size:17px;margin:30px 0 4px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.row{display:grid;grid-template-columns:28px 210px 1fr 300px;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0}
+.row.good{border-color:#4d6b40}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);cursor:pointer}
+.name{font-family:Consolas,monospace;font-size:13.5px}
+.where{color:var(--dim);font-size:13.5px}
+.tag{display:inline-block;font-size:11px;color:var(--gilt);border:1px solid #6a5232;border-radius:8px;padding:0 6px;margin-left:6px}
+audio{width:300px;height:34px}
+.note{grid-column:2/5;display:none}
+.note input{width:100%;background:#17121a;color:var(--cream);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit}
+.row:not(.good) .note{display:block}
+#msg{color:var(--ok)}
+</style></head><body>
+<header>
+  <h1>EMBER &amp; COALS · AUDIO REVIEW</h1>
+  <span class="count" id="count"></span>
+  <span class="sp"></span>
+  <span id="msg"></span>
+  <label class="count"><input type="checkbox" id="onlyOpen" onchange="filter()"> only unticked</label>
+  <button class="ghost" onclick="setAll(true)">Tick all</button>
+  <button class="ghost" onclick="setAll(false)">Clear</button>
+  <button onclick="submitReview()">Submit</button>
+</header>
+<main>
+<p class="intro">Round 2 is new: enemies (each family its own voice), heroes, companions and towers in battle. Tick every sound that is good as it is. For any you leave unticked, a note box opens: say what is wrong
+(too loud, too bright, wrong mood, too long…). Submit saves your answers for Claude to read and refine.
+Nothing here is in the game yet: the effects go in only once you have approved them all.</p>
+<div id="list"></div>
+</main>
+<script>
+const ROUND1 = [
+ ["Interface", [
+  ["ui_click_1","A button is pressed (first of three, they rotate)"],["ui_click_2","Button press, second variant"],["ui_click_3","Button press, third variant"],
+  ["ui_confirm","A main (ember) button: Begin, Upgrade, Unlock"],["ui_back","Esc / Back closes a screen"],
+  ["pause","The level is paused"],["resume","The level resumes"],["test_sfx","Played when you change the Effects volume"]]],
+ ["Waves, rewards and the level's end", [
+  ["notify_info","A gentle notice (wave incoming)"],["notify_noembers","Not enough embers to build"],
+  ["wave_started","A wave begins: horn call and drum"],["wave_final","The final wave begins"],["wave_cleared","A wave is cleared"],
+  ["wave_early","You call the next wave early (bonus embers)"],["coin_1","Embers earned (rotates with 2 and 3)"],["coin_2","Embers earned, second"],["coin_3","Embers earned, third"],
+  ["gem_earned","Gems won on the result screen"],["victory_stinger","Level won"],
+  ["brazier_1","Victory: first brazier lights (0.5 s after the stinger)"],["brazier_2","Victory: second brazier"],["brazier_3","Victory: third brazier"],
+  ["defeat_stinger","Level lost"],["heart_extinguished","Level lost: the Heartflame goes out"]]],
+ ["The Heartflame", [
+  ["heart_breach","A foe reaches the Heartflame"],["heart_warn_low","Lives fall to half"],["heart_warn_critical","Lives fall to a quarter"],
+  ["heart_crackle","Loop: the Heartflame burning, always under the level",1],["heartbeat_low","Loop: heartbeat at half lives",1],["heartbeat_critical","Loop: faster heartbeat at a quarter lives",1]]],
+ ["Towers", [
+  ["build_keep","Stone Keep built"],["build_mortar","Mortar built"],["build_storm","Storm Spire built"],["build_bigtop","Big Top built"],["build_firefly","Firefly Jar built"],
+  ["upgrade_lv2","Tower upgraded to level II"],["upgrade_lv3","Tower upgraded to level III"],
+  ["spec_fire","Keep specialised: fire"],["spec_poison","Keep specialised: poison"],["spec_blast","Keep specialised: blast"],
+  ["mortar_cluster","Mortar specialised: cluster"],["slag_hit","Mortar specialised: slag"],["sell","A tower is sold"],
+  ["mortar_fire_1","Mortar fires (alternates with 2)"],["mortar_fire_2","Mortar fires, second"],
+  ["pip_wand","Big Top: Pip's wand sends a foe back"],["pip_lob","Big Top: Pip lobs"],["firefly_release","Firefly Jar releases a firefly"],
+  ["spire_charge_hum","Loop: Storm Spire charging (rises with its charge)",1]]],
+ ["Level editor", [
+  ["editor_save","The level saves"],["editor_undo","Undo"],["editor_redo","Redo"],["editor_tool_tick","Switching editor tool"]]],
+ ["Music (current, from 14 Dec)", [
+  ["music_home","Home screen",1],["music_map","World map",1],["music_level","In a level",1]]],
+ ["Nature (current; the dark and ash beds are not wired in yet)", [
+  ["nature_meadow","Meadow, day",1],["nature_grassland","Grassland, day",1],["nature_forest","Forest, day",1],["nature_downs","Downs, day",1],["nature_heights","Heights, day",1],
+  ["nature_night","Any land at night",1],["nature_rain","Rain over the land",1],["nature_snow","Snow (muffled)",1],["nature_wind","Windy weather",1],["nature_ash","Ash fall",1],
+  ["nature_meadow_dark","Dark world: meadow",1],["nature_grassland_dark","Dark world: grassland",1],["nature_forest_dark","Dark world: forest",1],["nature_downs_dark","Dark world: downs",1],["nature_heights_dark","Dark world: heights",1]]]
+];
+const KEY = "ec-audio-review-1";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const list = document.getElementById("list");
+const counters = [];
+function build(SECTIONS, roundTitle, open) {
+const rt = document.createElement("div"); rt.className = "round"; rt.textContent = roundTitle; list.appendChild(rt);
+for (const [title, items] of SECTIONS) {
+  const det = document.createElement("details"); if (open) det.open = true;
+  const sum = document.createElement("summary"); det.appendChild(sum); list.appendChild(det);
+  counters.push([sum, title, items.map(x => x[0])]);
+  for (const [name, where, loop, ver] of items) {
+    const s = state[name] || (state[name] = { good: false, note: "" });
+    if (ver && s.v !== ver) { s.good = false; s.note = ""; s.v = ver; }   // remade: judge it afresh
+    const row = document.createElement("div"); row.className = "row" + (s.good ? " good" : "");
+    row.innerHTML = `<input type="checkbox" ${s.good ? "checked" : ""} title="Good">
+      <span class="name">${name}${loop ? '<span class="tag">loop</span>' : ""}${ver ? '<span class="tag">new voice</span>' : ""}</span>
+      <span class="where">${where}</span>
+      <audio controls preload="none" ${loop ? "loop" : ""} src="audio/${name}.ogg${ver ? '?v=' + ver : ''}"></audio>
+      <div class="note"><input placeholder="What should change?" value=""></div>`;
+    const cb = row.querySelector("input[type=checkbox]"), note = row.querySelector(".note input");
+    note.value = s.note;
+    cb.onchange = () => { s.good = cb.checked; row.classList.toggle("good", s.good); save(); filter(); };
+    note.oninput = () => { s.note = note.value; save(); };
+    row.querySelector("audio").onplay = e => document.querySelectorAll("audio").forEach(a => { if (a !== e.target) a.pause(); });
+    det.appendChild(row);
+  }
+}
+}
+build(ROUND1, "Round 1: interface, waves, Heartflame, tower building, editor, music, nature", false);
+fetch("sections2.json").then(r => r.json()).then(s => { build(s, "Round 2 and 3: enemies, heroes, companions (remade by how each body makes sound), towers in battle, tower menus", false); save(); });
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const all = Object.values(state), ok = all.filter(x => x.good).length;
+  document.getElementById("count").textContent = `${ok} of ${all.length} approved`;
+  for (const [sum, t, names] of counters) sum.innerHTML = `${t}<span class="n">${names.filter(n => state[n] && state[n].good).length} / ${names.length}</span>`;
+}
+function filter() { const on = document.getElementById("onlyOpen").checked; document.querySelectorAll(".row").forEach(r => r.style.display = on && r.classList.contains("good") ? "none" : ""); }
+function setAll(v) {
+  document.querySelectorAll(".row").forEach(r => { const cb = r.querySelector("input[type=checkbox]"); cb.checked = v; cb.onchange(); });
+}
+async function submitReview() {
+  const body = JSON.stringify({ submitted: new Date().toISOString(), items: state });
+  const msg = document.getElementById("msg");
+  try {
+    const r = await fetch("/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    msg.textContent = r.ok ? "Saved. Tell Claude it's submitted." : "Could not save (" + r.status + ")";
+  } catch (e) { msg.textContent = "Could not reach the review server"; }
+}
+save();
+</script>
+</body></html>

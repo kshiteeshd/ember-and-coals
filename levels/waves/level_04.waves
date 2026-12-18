@@ -1,44 +1,40 @@
-# Level 4: Hedgerow Crossing  (realm I; two lanes join; the Crystal Spire; introduces the Thornboar,
-# which charges when struck and is weak to blunt blows). The second lane (entry 1) opens in wave 3.
+# Level 4: Hedgerow Crossing  (realm I, clear. Debut: Goblin mobs; the Cinder Mortar. Two lanes (entry 1).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
-build 30
-breather 16
+build 35
+breather 17
 
-wave "The first hedge"
-  group gloamling 4
+wave "Two lanes"
+  group gloamling 6
   pause reach
-  group skitterling 2
+  group skitterling 5 entry 1
 
-wave "The second hedge"          # the second lane opens, small
-  group gloamling 4
-  pause reach
-  group gloamling 4 entry 1
+wave "A mob in the barley"       # teach: alone
+  group goblin 8
 
-wave "Tusks"                     # teach (a wave later: a third tower is up by now)
-  group gloamling 3
-  pause reach
-  group thornboar 1
-
-wave "Boars"                     # test: one in the open, one hidden in a swarm
-  group thornboar 1
-  pause reach
-  group gloamling 5 entry 1 with thornboar 1
-
-wave "Bark and tusk"
-  group husk 1
+wave "More than arrows"
+  group goblin 9
   pause half
   group gloamling 5 entry 1
 
+wave "Both lanes wake"
+  group skitterling 6
+  pause half
+  group goblin 8 entry 1
+
 wave "A breath"
   breather 22
-  group gloamling 5 entry alt space 50
+  group goblin 8 entry alt space 40
 
-wave "Both hedges at once"       # signature
-  group thornboar 1
-  group skitterling 4 entry 1
-  pause half
-  group gloamling 7 entry alt
+wave "Iron caps"                 # the enhanced form
+  group goblin 3 enhanced
   pause reach
-  group husk 1
-  group thornboar 1 entry 1
+  group goblin 10 entry 1
+
+wave "The crossing"              # signature
+  group goblin 10 with goblin 2 enhanced
+  pause half
+  group skitterling 6 entry 1 with skitterling 1 enhanced
+  pause reach
+  group gloamling 8 enhanced

@@ -1,0 +1,47 @@
+# Level 12: The Clearing  (realm III, clear. Debut: Elf (leather). Two trails (entry 1).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Two trails"
+  group wolf 5
+  pause reach
+  group goblin 10 entry 1
+
+wave "Out of the ferns"          # teach: alone
+  group elf 3
+  pause long
+  group elf 3 entry 1
+
+wave "The line"
+  group elf 5
+  pause half
+  group wolf 5 entry 1
+
+wave "Round the clearing"
+  group thornboar 4 with thornboar 1 enhanced
+  pause reach
+  group elf 5 entry 1
+
+wave "Wings in the clearing"
+  group duskmoth 6
+  pause half
+  group bat 10 entry 1
+
+wave "A breath"
+  breather 22
+  group elf 6 entry alt space 50
+
+wave "Elf-lords"                 # the enhanced form
+  group elf 2 enhanced
+  pause reach
+  group elf 6 entry 1
+
+wave "The circle closes"         # signature
+  group elf 7 with elf 2 enhanced
+  pause half
+  group wolf 7 entry 1 with wolf 1 enhanced
+  pause reach
+  group duskmoth 3 enhanced

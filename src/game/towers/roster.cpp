@@ -8,13 +8,13 @@ const TowerInfo INFO[TOWER_TYPES] = {
   { "keep", "Stone Keep", "Shoot", "Archers, one target at a time",
     "Archers pick their own targets and loose arcing arrows.|Reliable against anything, ground or air.", 1, 70, true, { 240, 194, 122, 255 } },
   { "mortar", "Cinder Mortar", "Lob", "Shells that burst where they land",
-    "Lobs a shell that bursts on impact, scorching all|around it. Cannot hit close in, or the sky.", 7, 120, true, { 255, 130, 60, 255 } },
+    "Lobs a shell that bursts on impact, scorching all|around it. Cannot hit close in, or the sky.", 4, 120, true, { 255, 130, 60, 255 } },
   { "storm", "Crystal Spire", "Chain", "Lightning that leaps foe to foe",
-    "Zaps a bolt that leaps from foe to foe, ground or sky.|It charges while idle: the first strike hits hardest.", 4, 120, true, { 150, 200, 255, 255 } },
+    "Zaps a bolt that leaps from foe to foe, ground or sky.|It charges while idle: the first strike hits hardest.", 6, 120, true, { 150, 200, 255, 255 } },
   { "bigtop", "Big Top", "Slow", "Pip slows foes, then sends them back",
     "Pip throws water balloons that slow what they splash.|Slime from level II; at III his wand sends foes back.", 9, 90, true, { 226, 150, 140, 255 } },
   { "firefly", "Firefly Jar", "Reveal", "Fireflies mark foes: all towers hit harder",
-    "Fireflies fly out and settle on foes: a lit foe takes|20% more from everything, and cannot sidestep.", 12, 100, true, { 200, 240, 140, 255 } },
+    "Fireflies fly out and settle on foes: a lit foe takes|20% more from everything, and cannot sidestep.", 18, 100, true, { 200, 240, 140, 255 } },
 };
 
 // 12 x 12 emblems: a = outline, b = body, c = light, d = accent (glow).

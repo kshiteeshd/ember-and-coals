@@ -3,6 +3,8 @@
 #include "game/art/pix3d.h"
 #include "game/ui/theme.h"
 #include "game/ui/notify.h"
+#include "game/ui/pixui.h"
+#include "raymath.h"
 #include "engine/core/profiler.h"
 #include "engine/core/gpu_timer.h"
 #include "engine/core/rng.h"
@@ -136,9 +138,10 @@ void WorldScene::finishBoot() {
 }
 
 bool WorldScene::stageLoadOn() const {   // EW_STAGELOAD wins, else the Settings choice; never in captures/bot runs
-  if (app.capturePath || bot) return false;
+  if (bot) return false;
   const char* e = std::getenv("EW_STAGELOAD");
-  return e ? std::atoi(e) != 0 : gfx.stagedLoad;
+  if (e) return std::atoi(e) != 0;   // (EW_STAGELOAD=1 with --shot captures the live build)
+  return !app.capturePath && gfx.stagedLoad;
 }
 
 // The start-up screen, drawn by the game loop while the worker paints the art (real progress).
@@ -203,6 +206,37 @@ void WorldScene::afterMapBuilt() {
   lives = startLives > 0 ? std::min(maxLives, startLives) : maxLives; heartWarn = 0; enemies.leakDamage = 0;
   towers.clear(); selTower = menuSite = hoverSite = -1; heartShown = lives / (float)maxLives; heartFlash = 0; heartOutT = -1; lastLives = lives; resultShown = false;
   if (std::getenv("EW_PROPS")) { int c[16] = {}; for (auto& p : map.props) c[(int)p.el % 16]++; std::printf("biome %s: tree %d conifer %d bush %d rock %d feature %d\n", biome(map.biome).key.c_str(), c[(int)Element::Tree], c[(int)Element::Conifer], c[(int)Element::Bush], c[(int)Element::Rock], c[(int)Element::Feature]); std::printf("  open grass %.0f%%\n", map.grassShare() * 100); std::fflush(stdout); }
+  if (std::getenv("EW_SUGGEST") && map.designed && map.sites.empty()) {   // dev (with --plotcheck): plots for a road that has none, printed in design coords
+    const Vector2 off = { (Map::WORLD_SIZE - Map::DESIGN_W) * 0.5f, (Map::WORLD_SIZE - Map::DESIGN_H) * 0.5f };
+    const int lv = campaignLevel, want = std::atoi(std::getenv("EW_SUGGEST")) > 0 ? std::atoi(std::getenv("EW_SUGGEST")) : 8 + (lv - 11) / 5 + ((lv - 1) % 5 >= 2) + (lv % 5 == 0 ? 2 : 0);
+    std::vector<Vector2> road; std::vector<float> wt;   // the road, every 20 px, inside the frame
+    auto addLine = [&](const std::vector<Vector2>& l) { for (size_t i = 1; i < l.size(); i++) { const float len = groundDist(l[i - 1], l[i]); for (float t = 0; t < len; t += 20) { const Vector2 p = Vector2Lerp(l[i - 1], l[i], t / len); if (p.x > off.x && p.x < off.x + Map::DESIGN_W && p.y > off.y && p.y < off.y + Map::DESIGN_H) { road.push_back(p); wt.push_back(1); } } } };
+    addLine(map.roadLine); for (auto& b : map.branches) addLine(b.line);
+    std::vector<Vector2> cand;
+    for (float y = off.y + 80; y < off.y + Map::DESIGN_H - 70; y += 12) for (float x = off.x + 70; x < off.x + Map::DESIGN_W - 70; x += 12) {
+      const Vector2 c = { x, y }; const float gap = map.roadDist(c) - map.roadHalf;
+      if (gap < Map::PLOT_CLEAR + 8 || gap > 105 || map.wetDist(c) < 60 || map.pondDist(c) < 1.4f || map.cliffAt(c, 14) || map.heartDist(c) < 110 || map.riftDist(c) < 110) continue;
+      cand.push_back(c);
+    }
+    std::vector<Vector2> got;
+    for (int n = 0; n < want; n++) {
+      float best = 0; int bi = -1;
+      for (int i = 0; i < (int)cand.size(); i++) {
+        bool ok = true; for (auto& g : got) if (groundDist(g, cand[i]) < 130) { ok = false; break; }
+        if (!ok) continue;
+        float s = 0; for (size_t k = 0; k < road.size(); k++) if (groundDist(road[k], cand[i]) < 165) s += wt[k];
+        s -= std::abs(map.roadDist(cand[i]) - map.roadHalf - 72) * 0.05f;   // beside the road, not far off it
+        if (s > best) { best = s; bi = i; }
+      }
+      if (bi < 0) break;
+      got.push_back(cand[bi]);
+      for (size_t k = 0; k < road.size(); k++) if (groundDist(road[k], cand[bi]) < 165) wt[k] *= 0.35f;
+    }
+    std::printf("suggest level=%d plots=%zu/%d:", lv, got.size(), want);
+    for (auto& g : got) std::printf(" { %d, %d },", (int)std::lround((g.x - off.x) / 5) * 5, (int)std::lround((g.y - off.y) / 5) * 5);
+    std::printf("\n"); std::fflush(stdout);
+    map.sites = got;
+  }
   {   // plots first: nothing stands on a plot or where its tent would go (docs/TOWERS.md)
     const int cleared = map.clearPlots();
     towers.tents = &map.tents;
@@ -294,6 +328,12 @@ void WorldScene::applyGfx(bool rebuildGround) {
   bloomOn = gfx.bloom;
   fx.density = gfx.particleScale();
   fx.weatherOn = gfx.weather;
+  enemies.barMode = gfx.bars;
+  if (!app.capturePath) {   // frame rate and v-sync (captures and turbo runs keep their own)
+    const int hz = GetMonitorRefreshRate(GetCurrentMonitor());
+    SetTargetFPS(gfx.fps == 0 ? 30 : gfx.fps == 1 ? 60 : gfx.fps == 2 ? (hz > 0 ? hz : 60) : 0);
+    if (gfx.vsync) SetWindowState(FLAG_VSYNC_HINT); else ClearWindowState(FLAG_VSYNC_HINT);
+  }
   gfx.save("settings.cfg");
   if (rebuildGround) rebuild(true);
 }
@@ -328,7 +368,7 @@ void WorldScene::update(float dt) {
   fx.walkers.clear();
   for (const Enemy& e : enemies.all()) if (e.alt < 4 && e.hp > 0) fx.walkers.push_back({ e.pos.x, e.pos.y, enemyDef(e.kind).radius * 0.8f });
   { double q0 = GetTime(); fx.update(dt, simT, map, view, art); profT[0] += GetTime() - q0; }
-  if (!editMode) { enemies.bountyMul = bountyScale(campaignLevel, std::max(0, waves.wave - 1), waves.total()); enemies.update(dt); hero.wave = waves.wave; hero.update(dt, enemies, fx); aide.wave = waves.wave; aide.update(dt, enemies, fx); towers.update(dt, enemies, fx); gameUpdate(dt); if (bot) botStep(dt); }
+  if (!editMode) { enemies.weather = map.weather; enemies.bountyMul = bountyScale(campaignLevel, std::max(0, waves.wave - 1), waves.total()); enemies.update(dt); hero.wave = waves.wave; hero.update(dt, enemies, fx); aide.wave = waves.wave; aide.update(dt, enemies, fx); towers.update(dt, enemies, fx); gameUpdate(dt); if (bot) botStep(dt); }
   if (startFocus == 9 && hero.active) camGoal = hero.pet.on && hero.pet.holdId ? Vector2Lerp(hero.pos, hero.pet.pos, 0.5f) : hero.pos;   // dev: --focus=hero follows it
   if (const char* go = std::getenv("EW_HEROGO"); go && hero.active && !editMode) {   // dev: order the hero to x,y two seconds in
     static bool sent = false; static float wait = 2;
@@ -417,19 +457,30 @@ void WorldScene::redo() {
 // ---------------------------------------------------------------- input
 void WorldScene::frame(float dt) {
   sound::update(dt);
+  {   // away from the game (the window loses focus): pause a level, hush the sound (settings)
+    static bool wasFocused = true;
+    const bool focused = IsWindowFocused() || app.capturePath || bot || std::getenv("EW_BG");
+    if (focused != wasFocused) {
+      wasFocused = focused;
+      if (!focused && gfx.awayPause && screen == Screen::Level && !paused && !editMode && !pendingLevel && !levelOver()) { paused = true; sound::play("pause", 0.9f); }
+      if (gfx.awayQuiet) { const float k = focused ? 1.0f : 0.0f; sound::setVolumes(GfxSettings::level(gfx.musicVol) * k, GfxSettings::level(gfx.fxVol) * k, GfxSettings::level(gfx.sfxVol) * k); }
+    }
+  }
   if (introOn) {   // the intro plays to the end; the loading carries on behind it
     intro.update(app.capturePath ? 1.0f / 60 : dt);
     if (!intro.finished()) return;
     introOn = false; intro.unload();
     if (startScreen == Screen::Home) logoStage = 1; else fadeIn = 1;   // the game's own intro follows
   }
-  if (logoStage == 1) {   // between the intros (a dark moment): finish the loading, then start the logo intro
-    if (booting) { if (!bootDone) return; finishBoot(); }
+  if (logoStage == 1) {   // between the intros: the logo intro starts at once (the loading carries on behind it)
+    if (booting && bootDone) finishBoot();
     logoIntro.start(); logoStage = 2;
     return;
   }
   if (logoStage == 2) {
+    if (booting && bootDone) finishBoot();
     logoIntro.update(app.capturePath ? 1.0f / 60 : dt);
+    if (booting) logoIntro.t = std::min(logoIntro.t, LogoIntro::HANDOFF - 0.01f);   // the title screen needs the loading done: hold just before the hand-off
     if (!logoIntro.finished()) return;
     logoStage = 0; logoIntro.unload(); fadeIn = 0;
   }
@@ -439,7 +490,7 @@ void WorldScene::frame(float dt) {
   for (Heroes* h : { &hero, &aide }) if (h->shake > shakeAmp) { shakeAmp = h->shake; shakeHz = h->shakeHz; }   // an ability's kick, in its own kind
   hero.shake = aide.shake = 0;
   shakeAmp *= std::exp(-dt * (shakeHz < 30 ? 4.0f : 9.0f));   // a rumble lingers, a jolt is gone at once
-  if (shakeAmp > 0.3f) cam.offset = Vector2Add(cam.offset, { std::sin(uiT * shakeHz * 1.1f) * shakeAmp, std::cos(uiT * shakeHz * 0.83f) * shakeAmp * 0.7f });
+  if (shakeAmp > 0.3f && gfx.shake) cam.offset = Vector2Add(cam.offset, { std::sin(uiT * shakeHz * 1.1f) * shakeAmp, std::cos(uiT * shakeHz * 0.83f) * shakeAmp * 0.7f });
   {   // the music for where we are; the battle layer while a wave is on the road
     using M = sound::Music;
     const bool over = levelOver();
@@ -460,16 +511,24 @@ void WorldScene::frame(float dt) {
     { const float k = std::clamp(loadT / 2.4f, 0.0f, 1.0f), e = k * k * (3 - 2 * k);
       cam.zoom = zoomGoal * (0.93f + 0.07f * e); cam.target = { camGoal.x - (1 - e) * 70, camGoal.y - (1 - e) * 30 }; }
     auto finishLoad = [&] {
-      levelBuilding = false; pendingLevel = 0; loadingShown = false; loadT = 0; loadStageT = 0; loadStageI = 0;
+      levelBuilding = false; pendingLevel = 0; loadingShown = false; loadT = 0; loadStageT = 0; loadStageI = 0; revealT = -1;
+      ground.layer.hidden.clear(); ground.meadow.grow = 1; ground.layer.reedsOn = true;
+      for (Texture2D* t : { &ground.layer.bare, &ground.layer.bareN }) if (t->id) { UnloadTexture(*t); *t = {}; }
       if (plotCheckTo) {   // --plotcheck: build each level in turn (its report prints from afterMapBuilt), then quit
         if (campaignLevel < plotCheckTo && levelDesign(campaignLevel + 1)) pendingLevel = campaignLevel + 1; else app.quit = true;
       }
     };
     if (levelBuilding) {
       if (!stageLoadOn()) { if (!ground.busy()) finishLoad(); }   // traditional: done when painted
-      else if (loadStageT >= LOAD_STAGE_T) {
-        if (loadStageI == 6) finishLoad();   // UI stage complete: play
-        else if (!(loadStageI == 3 && ground.busy())) { loadStageI++; loadStageT = 0; }   // terrain waits for the paint
+      else {   // the live build: once the land is painted, the level assembles itself (any click skips to the end)
+        if (revealT < 0) { if (!ground.busy()) revealT = 0; }
+        else {
+          const float before = revealT;
+          revealT += dt;
+          if (before < RV_LIGHT && revealT >= RV_LIGHT) { heartFlash = 1; sound::play("brazier_1", 0.8f); }   // the Heartflame kindles
+          if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE)) revealT = std::max(revealT, RV_END);
+        }
+        if (revealT >= RV_END) finishLoad();
       }
       return;
     }
@@ -481,10 +540,10 @@ void WorldScene::frame(float dt) {
       if (FileExists(levelPath(0).c_str()) && map.load(levelPath(0))) { design = nullptr; seed = map.seed; afterMapBuilt(); levelEdited = true; }
       else { newLevel(seed); levelEdited = false; }
       fitCamera(); cam.target = camGoal; cam.zoom = zoomGoal;
-    } else startCampaign(pendingLevel);
+    } else { ground.wantBare = stageLoadOn(); startCampaign(pendingLevel); ground.wantBare = false; }
     asyncNext = false;
-    loadT = 0; loadStageT = 0; loadStageI = 0;
-    if (ground.busy()) levelBuilding = true; else { pendingLevel = 0; loadingShown = false; }
+    loadT = 0; loadStageT = 0; loadStageI = 0; revealT = -1;
+    if (ground.busy() || stageLoadOn()) levelBuilding = true; else { pendingLevel = 0; loadingShown = false; }   // the live build always plays out
     return;
   }
   if (IsKeyPressed(KEY_ESCAPE) && !showLoad) {   // back out of whatever is open
@@ -619,6 +678,29 @@ void WorldScene::ensureArt() {
 }
 
 void WorldScene::render(float alpha) {
+  renderScene(alpha);
+  if (!gfx.emberCursor || introOn || logoStage) return;
+  // the ember cursor (settings, for fun): sparks shed by the cursor drift up and fade
+  struct Spark { Vector2 p, v; float life; };
+  static Spark sp[48]; static int n = 0; static Vector2 last = GetMousePosition();
+  const float dt = GetFrameTime(); const Vector2 m = GetMousePosition();
+  const float moved = Vector2Distance(m, last);
+  for (int k = 0; k < std::min(4, (int)(moved / 6) + (GetRandomValue(0, 9) == 0)); k++) {
+    Spark& s = sp[n++ % 48];
+    s.p = Vector2Lerp(last, m, GetRandomValue(0, 100) / 100.0f); s.v = { GetRandomValue(-20, 20) * 1.0f, -GetRandomValue(20, 60) * 1.0f }; s.life = 1;
+  }
+  last = m;
+  BeginBlendMode(BLEND_ADDITIVE);
+  for (Spark& s : sp) {
+    if (s.life <= 0) continue;
+    s.life -= dt * 1.4f; s.p = Vector2Add(s.p, Vector2Scale(s.v, dt)); s.v.x *= 0.96f;
+    const float a = std::max(0.0f, s.life), z = std::max(2.0f, (float)pui::P() * (a > 0.6f ? 1.0f : 0.67f));
+    DrawRectangle((int)s.p.x, (int)s.p.y, (int)z, (int)z, { 255, (unsigned char)(120 + 100 * a), (unsigned char)(50 * a), (unsigned char)(255 * a) });
+  }
+  EndBlendMode();
+}
+
+void WorldScene::renderScene(float alpha) {
   if (std::getenv("EW_PROF") && ++profN % 120 == 0) { std::printf("cpu: fx %.2f  submit %.2f  end %.2f  ui %.2f ms | gpu: meadow %.2f  gbuffer %.2f  frame %.2f ms\n", profT[0] * 1000 / 120, profT[1] * 1000 / 120, profT[2] * 1000 / 120, profT[3] * 1000 / 120, gpu::ms(0), gpu::ms(1), gpu::ms(0) + gpu::ms(1) + gpu::ms(2)); for (double& v : profT) v = 0; }
   if (introOn) { intro.draw(); return; }
   if (logoStage == 1) { ClearBackground({ 10, 7, 12, 255 }); return; }
@@ -651,8 +733,40 @@ void WorldScene::render(float alpha) {
   if (screen == Screen::Home) { drawHome(); if (settingsOpen) drawSettings(); return; }
   if (screen == Screen::Map) { drawMapUi(); if (modalLevel) drawLevelModal(); if (heroesOpen) drawHeroes(); if (upgradesOpen) drawUpgrades(); if (bestiaryOpen) drawBestiary(); if (settingsOpen) drawSettings(); return; }
   ensureArt();
-  const bool envReady = !loading || loadStageI >= 5;   // environment is stage 5 of 7
-  view.loadStage = envReady ? 7 : 5;
+  const float rv = loading ? revealT : 1e9f;   // the live build's clock
+  const bool envReady = rv >= RV_LIGHT;         // the hero, plots and the rest come with the lights
+  view.reveal = rv;
+  revealHeads.clear();
+  if (loading && rv >= 0) {   // the road draws itself in behind an ember; the grass sprouts after it
+    const float f = std::clamp((rv - RV_PATH) / (RV_GRASS - RV_PATH - 0.2f), 0.0f, 1.0f), e = f * f * (3 - 2 * f);
+    auto& hid = ground.layer.hidden; hid.clear();
+    float widest = 0; for (auto& w : map.widen) widest = std::max(widest, w.z);
+    ground.layer.hideHalf = map.roadHalf + 1 + std::min(widest, 40.0f) * 0.5f;   // the road itself (its verges come with the land)
+    auto cover = [&](const std::vector<Vector2>& L, bool head) {   // the part of L past e of its length
+      if (L.size() < 2) return;
+      if (e <= 0) { hid.push_back(L); return; }
+      if (e >= 1) return;
+      float T = 0; for (size_t i = 1; i < L.size(); i++) T += Vector2Distance(L[i - 1], L[i]);
+      float at = T * e, acc = 0;
+      for (size_t i = 1; i < L.size(); i++) {
+        const float l = Vector2Distance(L[i - 1], L[i]);
+        if (acc + l >= at) {
+          const Vector2 c = Vector2Lerp(L[i - 1], L[i], l > 0 ? (at - acc) / l : 0);
+          std::vector<Vector2> rest = { c }; rest.insert(rest.end(), L.begin() + i, L.end()); hid.push_back(rest);
+          if (head) revealHeads.push_back(c);
+          return;
+        }
+        acc += l;
+      }
+    };
+    cover(map.roadLine, true);
+    for (auto& b : map.branches) cover(b.line, true);
+    cover(map.roadLead, false); cover(map.roadTail, false);
+    for (auto& r : map.roadRuns) cover(r, false);
+    if (e < 1) for (const Vector2 h : map.hearts()) hid.push_back({ { h.x - 46, h.y }, { h.x + 46, h.y } });   // the plaza waits for the road
+    const float g = std::clamp((rv - RV_GRASS) / 1.2f, 0.0f, 1.0f);
+    ground.meadow.grow = g; ground.layer.reedsOn = g > 0.6f;
+  } else if (!loading) { ground.layer.hidden.clear(); ground.meadow.grow = 1; ground.layer.reedsOn = true; }
   if (loading) view.hoverOn = false;
   view.time = simT + alpha * App::SIM_DT;
   enemies.riftOpen(view.riftOpen);
@@ -671,7 +785,7 @@ void WorldScene::render(float alpha) {
     view.visible = { a.x, a.y, b.x - a.x, b.y - a.y };
   }
   R.begin(cam, view.time);
-  R.ground(loading && ground.busy() ? &emptyGround : &ground.layer);   // painting: no ground yet (plain stage)
+  R.ground(loading && (ground.busy() || rv < 0) ? &emptyGround : &ground.layer);   // painting: no ground yet
   const Lighting keepEnv = R.env;
   // Weather mood: rain dims and cools the sun (softer shadows, more haze), snow brightens and
   // cools the ambient, ash fall turns the light warm, low and hazy.
@@ -790,7 +904,7 @@ void WorldScene::render(float alpha) {
     return;
   }
   resultT = 0;
-  const bool uiReady = !loading || loadStageI >= 6;   // UI is the reveal's last stage
+  const bool uiReady = rv >= RV_UI;   // the interface comes last
   if (!editMode && uiReady) { drawEntranceMarkers(); drawTowerUi(); drawHud(); drawWaveBanner(); }
   if (!editMode && uiReady) drawStoryCard();   // the guiding lines along the bottom (drawLines) are not shown
   drawPause();

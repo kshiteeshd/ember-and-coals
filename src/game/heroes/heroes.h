@@ -64,6 +64,9 @@ public:
   /** Runs to `to` (or the nearest ground it can stand on), round water and cliffs, and makes it the
    *  new post (drops what it holds). */
   void order(Vector2 to);
+  /** Its sounds (audio/sfx/hero_<name>_<ev>[_n], pet_<kind>_<ev>[_n]): the assistant's are softer. */
+  void sfx(const char* ev, int variants = 1, float vol = 0.8f) const;
+  void petSfx(const char* ev, int variants = 1, float vol = 0.8f) const;
   const Map* map = nullptr;       // the level: where the hero can stand (set with begin)
   const Towers* towers = nullptr; // the towers: how well each stretch of road is covered (the brain)
   float leash() const;            // how far from its post it goes by itself (grows with rank)
@@ -99,6 +102,7 @@ public:
     float circleA = 0, dropCd = 1, dustT = 0;
     bool selected = false, posted = false, going = false;   // posted: it holds a spot you sent it to (else it keeps by its hero)
     Vector2 post{}, markAt{}; float markT = 0;
+    float hurtCd = 0;
   } pet;
   bool petReady() const { return active && pet.on && pet.downT <= 0; }
   bool petHit(Vector2 w) const;
@@ -118,6 +122,7 @@ private:
   std::vector<uint8_t> walkGrid; int gw = 0, gh = 0;   // standable cells (16 world px), built on the first order
   void planPath(Vector2 to);
   float atkCd = 0, atkT = -1, castT = -1, outOfFight = 0;
+  float hurtCd = 0;               // its voice when hurt, now and then
   bool struck = false;            // this swing has landed
   bool walkingNow = false;
   uint32_t target = 0;

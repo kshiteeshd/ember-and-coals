@@ -1,0 +1,52 @@
+# Level 14: Camp Ruins  (realm III, rain. Debut: Bog Hopper. Two trails in, two flames (entry 1).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "The burnt camp"
+  group hollowhound 6
+  pause reach
+  group elf 5 entry 1
+
+wave "Hop"                       # teach: alone
+  group boghopper 3
+  pause long
+  group boghopper 3 entry 1
+
+wave "Puddles"
+  group boghopper 5
+  pause half
+  group wolf 6 entry 1
+
+wave "Ash and water"
+  group elf 6 with elf 1 enhanced
+  pause reach
+  group boghopper 5 entry 1
+
+wave "Wings over the wagons"
+  group duskmoth 7
+  pause half
+  group thornboar 3 enhanced entry 1
+
+wave "A breath"
+  breather 22
+  group boghopper 6 entry alt space 60
+
+wave "Her clubs in the ash"
+  group hollowhound 8 with hollowhound 1 enhanced
+  pause half
+  group boghopper 5 entry 1
+
+wave "Mire-hoppers"              # the enhanced form
+  group boghopper 2 enhanced
+  pause reach
+  group boghopper 6 entry 1
+
+wave "The caravan's ghosts"      # signature
+  group boghopper 7 with boghopper 2 enhanced
+  pause half
+  group wolf 8 entry 1 with wolf 2 enhanced
+  pause reach
+  group elf 6 enhanced

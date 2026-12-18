@@ -17,6 +17,7 @@ void stamp(const char* what);
 static std::atomic<float> gProgress{ 0 };
 float paintProgress() { return gProgress.load(); }
 static void step(const char* what, float p) { stamp(what); gProgress = p; }
+static thread_local bool gWantBare = false;   // paintGround keeps the bare land (set by the caller on its thread)
 using namespace paint;
 namespace {
 
@@ -982,6 +983,8 @@ void Ground::unload() {
   if (layer.normal.id) UnloadTexture(layer.normal);
   if (layer.outerAlbedo.id) UnloadTexture(layer.outerAlbedo);
   if (layer.outerNormal.id) UnloadTexture(layer.outerNormal);
+  if (layer.bare.id) UnloadTexture(layer.bare);
+  if (layer.bareN.id) UnloadTexture(layer.bareN);
   layer = {};
   grass.unload();
   tufts.unload();
@@ -1045,6 +1048,30 @@ GroundData paintGround(const Map& m, const Palette& p, float density) {
   step(" g: terrain tone", 0.4f);
 
   for (auto& pd : m.ponds) P.pond(pd.c, pd.rx, pd.ry, pd.style);
+  // The load reveal's bare land (the ground without its roads, half size): what the roads changed is
+  // taken back out of the finished ground, so every later step (shade, water, scorch) stays in it.
+  const int bw = P.c.w / 2, bh = P.c.h / 2;
+  auto half = [&](std::vector<Vector3>& o) {
+    o.resize((size_t)bw * bh);
+    for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) {
+      const Col& a = P.c.col[(2 * y) * P.c.w + 2 * x]; const Col& b = P.c.col[(2 * y + 1) * P.c.w + 2 * x + 1];
+      o[(size_t)y * bw + x] = { (a.r + b.r) * 0.5f, (a.g + b.g) * 0.5f, (a.b + b.b) * 0.5f };
+    }
+  };
+  std::vector<Vector3> bareBefore, bareAfter;
+  if (gWantBare) {
+    half(bareBefore);
+    out.bareN = GenImageColor(bw, bh, BLANK);   // its normals and heights, before the road's stones
+    Color* px = (Color*)out.bareN.data;
+    for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) {
+      const int i = (2 * y) * P.c.w + 2 * x, X = 2 * x, Y = 2 * y;   // as Canvas::normalImage (bump 0.6), at half size
+      auto H = [&](int hx, int hy) { hx = std::clamp(hx, 0, P.c.w - 1); hy = std::clamp(hy, 0, P.c.h - 1); return P.c.hgt[(size_t)hy * P.c.w + hx]; };
+      const float gx = (H(X + 1, Y) - H(X - 1, Y)) * 0.5f, gy = (H(X, Y + 1) - H(X, Y - 1)) * 0.5f;
+      Vector3 n = Vector3Normalize(Vector3Add(P.c.nrm[i], { -gx * 0.3f, gy * 0.3f, 0 }));
+      if (n.z < 0.05f) { n.z = 0.05f; n = Vector3Normalize(n); }
+      px[y * bw + x] = { (uint8_t)std::lround((n.x * 0.5f + 0.5f) * 255), (uint8_t)std::lround((n.y * 0.5f + 0.5f) * 255), (uint8_t)std::clamp((int)std::lround(P.c.hgt[i]), 0, 255), 255 };
+    }
+  }
 
   // Heartflame flagstones and the rifts' scorch (every entry and exit), then the roads over them so
   // each path runs right into its portal.
@@ -1071,6 +1098,7 @@ GroundData paintGround(const Map& m, const Palette& p, float density) {
     for (const Vector2 hc : m.hearts())   // no grass on the plaza itself
       P.region({ hc.x - TW, hc.y - TW / GROUND_Y, TW * 2, TW * 2 / GROUND_Y }, [&](int, int, int i, Vector2 w) { if (groundDist(w, hc) < TW * 0.74f) P.mask[i] = 0; });
   }
+  if (gWantBare) half(bareAfter);
   step(" g: roads", 0.5f);
   P.sea(m, { 0, 0, WW, WH });
   P.water(m, { 0, 0, WW, WH });    // over the roads: where a road meets a river, a bridge carries it
@@ -1158,6 +1186,21 @@ GroundData paintGround(const Map& m, const Palette& p, float density) {
   });
   step(" g: relief+feather", 0.7f);
   out.albedo = P.c.albedoImage(); out.normal = P.c.normalImage(0.6f);
+  if (gWantBare) {
+    std::vector<Vector3> fin; half(fin);
+    out.bare = GenImageColor(bw, bh, BLANK);
+    Color* px = (Color*)out.bare.data;
+    for (size_t i = 0; i < fin.size(); i++) {
+      // later steps either shade the road (the same hue, darker or lighter: carried onto the bare land)
+      // or paint over it (water, a bridge: kept as painted)
+      const Vector3 f = fin[i], af = bareAfter[i], bf = bareBefore[i];
+      const float rx = f.x / std::max(af.x, 0.01f), ry = f.y / std::max(af.y, 0.01f), rz = f.z / std::max(af.z, 0.01f);
+      const float hi = std::max({ rx, ry, rz }), lo = std::min({ rx, ry, rz });
+      const bool same = std::fabs(f.x - af.x) + std::fabs(f.y - af.y) + std::fabs(f.z - af.z) < 0.004f;
+      Vector3 o = same ? bf : (hi < lo * 1.35f + 0.02f ? Vector3Scale(bf, std::clamp((rx + ry + rz) / 3, 0.0f, 1.6f)) : f);
+      px[i] = toColor({ o.x, o.y, o.z, 1 });
+    }
+  }
   step(" g: images", 0.8f);
 
   static const bool oldTufts = std::getenv("EW_TUFTS") != nullptr;   // the old sprite grass, to compare
@@ -1225,6 +1268,8 @@ void Ground::upload(GroundData& d) {
   // (no sparkling static from detail finer than one art pixel).
   for (Texture2D* t : { &layer.albedo, &layer.normal }) { GenTextureMipmaps(t); SetTextureFilter(*t, TEXTURE_FILTER_TRILINEAR); SetTextureWrap(*t, TEXTURE_WRAP_CLAMP); }
   layer.world = { 0, 0, d.W, d.H };
+  for (auto [img, tex] : { std::pair{ &d.bare, &layer.bare }, std::pair{ &d.bareN, &layer.bareN } })
+    if (img->data) { *tex = LoadTextureFromImage(*img); UnloadImage(*img); *img = {}; SetTextureFilter(*tex, TEXTURE_FILTER_BILINEAR); SetTextureWrap(*tex, TEXTURE_WRAP_CLAMP); }
   if (d.outerAlbedo.data) {
     layer.outerAlbedo = LoadTextureFromImage(d.outerAlbedo); layer.outerNormal = LoadTextureFromImage(d.outerNormal);
     UnloadImage(d.outerAlbedo); UnloadImage(d.outerNormal); d.outerAlbedo = {}; d.outerNormal = {};
@@ -1254,7 +1299,9 @@ void Ground::upload(GroundData& d) {
 
 void Ground::build(const Map& m, const Palette& p) {
   if (worker.joinable()) worker.join();
+  gWantBare = wantBare;
   GroundData d = paintGround(m, p, density);
+  gWantBare = false;
   upload(d);
 }
 
@@ -1264,7 +1311,9 @@ void Ground::buildAsync(const Map& m, const Palette& p) {
   running = true; ready = false;
   auto mp = std::make_shared<Map>(m);
   float density = this->density;
-  worker = std::thread([this, mp, p, density]() {
+  const bool bare = wantBare;
+  worker = std::thread([this, mp, p, density, bare]() {
+    gWantBare = bare;
     auto d = std::make_unique<GroundData>(paintGround(*mp, p, density));
     result = std::move(d);
     ready = true;

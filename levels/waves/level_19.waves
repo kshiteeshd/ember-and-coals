@@ -1,0 +1,59 @@
+# Level 19: Sunk Chapel  (realm IV, rain. Debut: Shinobi (dodges arrows), the first of the Six Tales; Crimson Shinobi late.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Round the chapel"
+  group shade 5
+  pause reach
+  group bonewalker 4
+
+wave "The shadow-runner"         # teach: alone
+  group shinobi 3
+  pause long
+  group shinobi 3
+
+wave "Sidestep"
+  group shinobi 5
+  pause half
+  group inkslime 4
+
+wave "Out of the drowned"
+  group bonewalker 5 from lake
+  pause reach
+  group shinobi 5
+
+wave "Wet wings"
+  group duskmoth 8 with duskmoth 2 enhanced
+  pause half
+  group wolf 8
+
+wave "A breath"
+  breather 22
+  group shinobi 6 space 60
+
+wave "Ink in the rain"
+  group inkslime 4 with inkslime 1 enhanced
+  pause half
+  group shade 6 with shade 1 enhanced
+
+wave "A face in the water"
+  group hollowhound 9 with hollowhound 2 enhanced
+  pause reach
+  group shinobi 6
+
+wave "The crimson act"           # the enhanced form
+  group shinobi 2 enhanced
+  pause reach
+  group shinobi 6
+  pause half
+  group bonewalker 3 enhanced
+
+wave "The drowned show"          # signature
+  group shinobi 7 with shinobi 2 enhanced
+  pause half
+  group shade 6 with shade 2 enhanced
+  pause reach
+  group inkslime 4 enhanced from lake

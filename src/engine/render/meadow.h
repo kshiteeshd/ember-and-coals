@@ -61,6 +61,7 @@ public:
   float density = 1;              // graphics setting: fewer clumps
   Vector3 tierLift{ 0.14f, 0.1f, 0.02f };   // how much lighter grass grows on each tier of raised ground
   float sizeK = 1.5f;             // blade size multiplier (the old tufts were ~1)
+  float grow = 1;                 // 0..1 the load reveal: clumps sprout and grow (0: none drawn)
   mutable Vector4 push[16]{};     // things pressing through the grass: (x, y, radius, strength)
   mutable int pushCount = 0;
 

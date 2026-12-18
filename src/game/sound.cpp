@@ -185,6 +185,15 @@ void playVar(const char* base, int variants, float vol, float pan, float minGap)
   play(buf, vol, pan, 1.0f, minGap, base);
 }
 
+void playVarEx(const char* base, int variants, float vol, float pan, float pitch, float minGap, const char* group) {
+  int& i = g.varIdx[base];
+  char buf[96];
+  if (variants <= 1) std::snprintf(buf, sizeof(buf), "%s", base);
+  else std::snprintf(buf, sizeof(buf), "%s_%d", base, i % variants + 1);
+  i++;
+  play(buf, vol, pan, pitch, minGap, group ? group : base);
+}
+
 void playDelayed(const char* cue, float delay, float vol) {
   if (g.on) g.delayed.push_back({ g.nowT + delay, cue, vol });
 }

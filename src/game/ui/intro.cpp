@@ -25,7 +25,7 @@ void Intro::start() {
 void Intro::unload() { if (sheet.id) UnloadTexture(sheet); sheet = {}; }
 
 void Intro::update(float dt, bool allowSkip) {
-  if (allowSkip && t > 0.8f && t < FADE_AT && (GetKeyPressed() != 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT))) t = FADE_AT;
+  if (allowSkip && t > 0.8f && t < FADE_AT && (GetKeyPressed() != 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT))) t = LENGTH - 0.12f;   // skipped: a blink of fade, then straight on
   t += dt;
 }
 

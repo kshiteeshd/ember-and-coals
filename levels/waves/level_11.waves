@@ -1,0 +1,47 @@
+# Level 11: Wisp Wood  (realm III, clear. Debut: Wolf packs. Few plots under the trees.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 35
+breather 16
+
+wave "Under the trees"
+  group goblin 10
+  pause reach
+  group thornboar 3
+
+wave "Howls"                     # teach: alone
+  group wolf 3
+  pause long
+  group wolf 4
+
+wave "The pack runs"
+  group wolf 5
+  pause half
+  group goblin 9 with goblin 2 enhanced
+
+wave "Through the trunks"
+  group duskmoth 5
+  pause reach
+  group wolf 5
+
+wave "A breath"
+  breather 22
+  group skitterling 9 space 50
+
+wave "Tusks and teeth"
+  group thornboar 4
+  pause half
+  group wolf 6
+
+wave "Dire wolves"               # the enhanced form
+  group wolf 2 enhanced
+  pause reach
+  group wolf 6
+
+wave "The thread"                # signature
+  group wolf 7 with wolf 2 enhanced
+  pause half
+  group duskmoth 5 with duskmoth 1 enhanced
+  pause reach
+  group thornboar 3 enhanced

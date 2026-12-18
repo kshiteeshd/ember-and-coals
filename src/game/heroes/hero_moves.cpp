@@ -1,8 +1,9 @@
 // Each hero's way of fighting: its ranks, its attack style, its skills (and the brain's evaluator
 // for each: how much it is worth now, and where or at whom), its reflexes and what lingers after a
 // cast. The brain that weighs them is hero_brain.cpp; the body is heroes.cpp.
-// Design: docs/PLAN_HEROES_AND_HITS.md §4, docs/HEROES.md.
+// Design: docs/archive/PLAN_HEROES_AND_HITS_2026-12-18.md §4, docs/HEROES.md.
 #include "game/heroes/heroes.h"
+#include "game/sound.h"
 #include "game/fx/particles.h"
 #include "game/world/map.h"
 #include "raymath.h"
@@ -341,6 +342,11 @@ void Heroes::cast(int k, Enemies& E, Particles& fx) {
   const HeroDef& d = heroDef(id);
   if (k == 0) skillCd = skillMax(); else if (k == 1) cd2 = cdMax(1); else cd3 = cdMax(2);
   castT = 0; castFlash = k == 0 ? 1.0f : 0.6f;
+  {   // each skill's own sound
+    static const char* S[4][3] = { { "flare", "ward", "lastlight" }, { "hail", "pin", "longgrass" }, { "emberrain", "firewall", "phoenix" }, { "slam", "earth", "mountain" } };
+    const char* s = id == HERO_CORVIN && k == 0 && rank >= 5 ? "longgrass" : S[std::clamp(id, 0, 3)][std::clamp(k, 0, 2)];
+    sfx(s, 1, 0.9f);
+  }
   if (id == HERO_MAREN) {
     if (k == 0) flare(E, fx);
     else {   // Lamp Ward: no shake, a soft golden bloom where the lantern stands
@@ -453,6 +459,7 @@ bool Heroes::survive(Enemies& E, Particles& fx) {
   if (rank < 5 || lastLightUsed) return false;
   if (id == HERO_MAREN) {   // Last Light: she stays standing, flares and mends
     lastLightUsed = true; hp = maxHp * 0.4f; invulnT = 3;
+    sfx("lastlight", 1, 0.95f);
     flare(E, fx); levelFlash = 1.2f;
     fx.flare(pos, 40, 1, 16); fx.flare(pos, 70, 1, 12);
     impact(3.0f, 40);   // a bright white-gold flash, a soft lift
@@ -462,6 +469,7 @@ bool Heroes::survive(Enemies& E, Particles& fx) {
   if (id == HERO_OTTILIE) {   // Phoenix Cinder: she bursts into a firebird and rises at once, scorching all round
     const auto& L = E.all();
     lastLightUsed = true; hp = maxHp * 0.5f; invulnT = 2; held.clear();
+    sfx("phoenix", 1, 0.95f);
     if (std::getenv("EW_BRAINLOG")) std::printf("reflex %s: phoenix cinder\n", heroDef(id).name);
     for (int i = 0; i < (int)L.size(); i++)
       if (L[i].targetable() && !flying(L[i]) && groundDist(L[i].pos, pos) < 80) { strike(E, fx, i, damage() * 2, Hit::Fire); E.burnStack(i, 6 + level, 3); }

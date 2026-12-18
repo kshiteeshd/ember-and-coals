@@ -1,58 +1,50 @@
-# Level 5: Bramble Hill  (realm I's boss: Old Bramblehorn). Sky drops. The first enhanced form closes
-# the level: Nightlings (enhanced Gloamlings).
+# Level 5: Bramble Hill  (realm I boss, clear at dusk. Old Bramblehorn, with the field-folk.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
 build 30
 breather 16
 
 wave "Up the hill"
-  group gloamling 5
+  group gloamling 6
   pause reach
-  group skitterling 4
+  group skitterling 5
 
-wave "The switchbacks"
-  group thornboar 2
-  pause reach
-  group gloamling 5
-
-wave "Bark on the slope"
-  group husk 2
+wave "The mob"
+  group goblin 9
   pause half
-  group skitterling 4
+  group gloamling 3 enhanced
+
+wave "Quick and dark"
+  group skitterling 6 with skitterling 1 enhanced
+  pause reach
+  group goblin 8
 
 wave "From above"
-  group gloamling 5
+  group gloamling 6
   pause reach
-  group skitterling 4 from sky
+  group goblin 6 from sky
 
-wave "Thorns"
-  group thornboar 3
+wave "Thorn and iron"
+  group goblin 3 enhanced
   pause half
-  group husk 2
-  pause reach
-  group gloamling 7
+  group skitterling 8
 
 wave "A breath"
   breather 22
-  group gloamling 5 space 50
-  pause long
-  group skitterling 3
+  group gloamling 8 space 50
 
 wave "The hill stirs"
-  breather 22                    # a long breath before the boss
-  group husk 2
-  pause half
-  group thornboar 3
+  breather 24                    # a long breath before the boss
+  group goblin 10 with goblin 2 enhanced
   pause reach
-  group gloamling 7 from sky
+  group skitterling 3 enhanced
 
-wave "The hill wakes"            # signature: the boss with Husks and Thornboar outriders
-  group gloamling 7
+wave "The hedge stands up"       # signature: the boss with its outriders
+  group gloamling 8
   pause reach
-  group husk 2
-  pause half
   group elderbramble 1
   pause half
-  group thornboar 2
-  pause long
-  group gloamling 4 enhanced       # the first Nightlings: a taste of what comes
+  group goblin 8 with goblin 1 enhanced
+  pause reach
+  group skitterling 6

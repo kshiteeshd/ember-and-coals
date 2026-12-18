@@ -1,0 +1,71 @@
+# Level 20: The Great Pond  (realm IV boss, rain. Bramblehorn of the Mire from the pond; the first Crowned. Entry 1.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 32
+breather 16
+
+wave "Causeway and shore"
+  group shinobi 5
+  pause reach
+  group bonewalker 5 entry 1
+
+wave "Out of the great pond"
+  group inkslime 4 from lake
+  pause half
+  group shade 5 entry 1
+
+wave "Rain on the wings"
+  group duskmoth 8
+  pause reach
+  group bat 12 entry 1
+
+wave "Hounds and hoppers"
+  group hollowhound 9 with hollowhound 1 enhanced
+  pause half
+  group boghopper 7 entry 1 with boghopper 1 enhanced
+
+wave "Leather and bone"
+  group elf 8 with elf 2 enhanced
+  pause reach
+  group bonewalker 6 entry 1
+
+wave "A breath"
+  breather 22
+  group wolf 9 entry alt space 50
+
+wave "The runners"
+  group shinobi 7 with shinobi 1 enhanced
+  pause half
+  group shade 6 entry 1 with shade 1 enhanced
+
+wave "Ink and water"
+  group inkslime 5 from lake with inkslime 1 enhanced
+  pause reach
+  group thornboar 4 enhanced entry 1
+
+wave "The downs go dark"
+  group bonewalker 7 with bonewalker 2 enhanced
+  pause half
+  group hollowhound 4 enhanced entry 1
+
+wave "The breath before"
+  breather 24
+  group duskmoth 4 enhanced
+  pause half
+  group wolf 9 entry 1 with wolf 2 enhanced
+
+wave "Out of the mire"           # the boss rises from the pond
+  group shinobi 6
+  pause reach
+  group elderbramble 1 enhanced from lake
+  pause half
+  group inkslime 4 entry 1 with inkslime 1 enhanced
+
+wave "The first crown"           # signature: the first Crowned, stronger than the boss
+  breather 24
+  group wolf 8
+  pause reach
+  group wolf 1 special
+  pause half
+  group shade 6 entry 1 with shade 2 enhanced

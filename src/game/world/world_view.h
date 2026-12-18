@@ -7,6 +7,11 @@
 
 namespace ew {
 
+/** The live build (a level assembling itself as it loads): seconds into the reveal at which each layer
+ *  starts. The land unveils, the road draws itself, grass sprouts, trees pop up outward from the
+ *  Heartflame, stones and buildings drop in, the lights kindle, then the interface. */
+constexpr float RV_PATH = 1.0f, RV_GRASS = 2.5f, RV_TREES = 3.4f, RV_THINGS = 4.9f, RV_LIGHT = 6.1f, RV_UI = 6.7f, RV_END = 7.3f;
+
 struct LightSource { Vector2 pos; float radius; bool heart; };   // radius: ground world px
 
 struct ViewState {
@@ -24,14 +29,15 @@ struct ViewState {
   float heartOut = 0;                     // 0..1 going out (0 burning, 1 extinguished)
   std::vector<float> riftOpen;            // per rift 0..1: the mandala forming (absent = closed)
   std::vector<BridgeSprite> bridges;      // the near railings of the bridges (repainted with the level)
-  int loadStage = 7;                      // staged level-load reveal: <6 hides props/bridges/rifts/sources
+  int loadStage = 7;                      // (unused: the live build uses `reveal`)
+  float reveal = 1e9f;                    // the live build: seconds into it (-1: the land not painted yet; huge: done)
 };
 
 /** Wind displacement (-1..1-ish) at a world x for time t: two travelling waves + slow gusts. */
 float windAt(float x, float t, float phase = 0);
 
 void submitWorld(class Renderer& R, const Map& m, const ArtSet& a, const ViewState& v);
-void submitProp(class Renderer& R, const ArtSet& a, const Prop& p, float t, unsigned char alpha = 255);
+void submitProp(class Renderer& R, const ArtSet& a, const Prop& p, float t, unsigned char alpha = 255, float grow = 1, float drop = 0);
 /** Heartflame / rift / lantern at a world base position (shared with the gallery). */
 /** hp: the Heartflame's health 0..1. Healthy it burns gold; below half it turns ember-orange, below a
  *  quarter a deep, guttering crimson that dims and flickers. */

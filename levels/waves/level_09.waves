@@ -1,63 +1,52 @@
-# Level 9: Harvest Ring  (realm II; the Big Top; introduces the Bat (flocks, weak to shock) and the
-# Mongoose (fast, slips out of slows, weak to shock)). Sky drops.
+# Level 9: Harvest Ring  (realm II, rain. Debut: Thornboar (charges when struck); the Big Top and Pip.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
 build 32
 breather 16
 
-wave "The ring"
-  group goblin 8
+wave "The fair in the rain"
+  group goblin 10
   pause reach
-  group wolf 3
+  group bat 7
 
-wave "Wings in the dusk"         # teach the Bat
-  group gloamling 5
-  pause reach
-  group bat 5
+wave "Tusks"                     # teach: alone
+  group thornboar 2
+  pause long
+  group thornboar 2
 
-wave "Something in the stubble"  # teach the Mongoose
-  group goblin 6
-  pause reach
-  group mongoose 2
-
-wave "Flocks"                    # test the Bat
-  group bat 8 with duskmoth 1
+wave "Charge"
+  group thornboar 3
   pause half
-  group wolf 4
-  pause reach
-  group duskmoth 3
+  group goblin 9
 
-wave "Darters"                   # test the Mongoose
-  group mongoose 5
+wave "Round the stones"
+  group mongoose 7
   pause reach
-  group husk 2
+  group duskmoth 5
+
+wave "Tusks and wings"
+  group thornboar 3
   pause half
-  group mongoose 4
+  group bat 9 with bat 1 enhanced
 
 wave "A breath"
   breather 22
-  group goblin 8 space 44
+  group skitterling 8 space 50
 
-wave "Elites"
-  group wolf 2 enhanced
-  pause half
-  group goblin 10 with husk 1
+wave "It has learned"
+  group goblin 10 with goblin 2 enhanced
   pause reach
-  group bat 6
+  group thornboar 4
 
-wave "From the sky"
-  group mongoose 4 from sky
+wave "Ironhide"                  # the enhanced form
+  group thornboar 2 enhanced
   pause reach
-  group husk 1 enhanced
-  pause half
-  group goblin 10 with husk 1
+  group duskmoth 5 with duskmoth 1 enhanced
 
-wave "Round the ring"            # signature: Mongooses sprint the ring, a flock cuts across
-  group mongoose 6
-  group bat 10
+wave "The harvest"               # signature
+  group thornboar 4 with thornboar 1 enhanced
   pause half
-  group wolf 5
+  group goblin 12
   pause reach
-  group goblin 12 with wolf 1 enhanced
-  pause half
-  group duskmoth 4
+  group mongoose 6 enhanced

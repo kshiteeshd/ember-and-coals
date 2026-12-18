@@ -1,0 +1,49 @@
+# Level 16: Between the Ponds  (realm IV, rain. Debut: Ink Slime (splits), out of the pond.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "The still downs"
+  group elf 6
+  pause reach
+  group boghopper 5
+
+wave "Out of the pond"           # teach: alone
+  group inkslime 2 from lake
+  pause long
+  group inkslime 2
+
+wave "Splitting"
+  group inkslime 3
+  pause half
+  group wolf 7
+
+wave "Shore road"
+  group hollowhound 7 with hollowhound 1 enhanced
+  pause reach
+  group inkslime 3 from lake
+
+wave "Rain on the sea"
+  group duskmoth 7
+  pause half
+  group boghopper 6 with boghopper 1 enhanced
+
+wave "A breath"
+  breather 22
+  group inkslime 4 space 80
+
+wave "Black ink"                 # the enhanced form
+  group inkslime 1 enhanced
+  pause reach
+  group inkslime 4 from lake
+  pause half
+  group elf 3 enhanced
+
+wave "Two ponds"                 # signature
+  group inkslime 4 with inkslime 1 enhanced
+  pause half
+  group wolf 8 with wolf 2 enhanced
+  pause reach
+  group boghopper 3 enhanced from lake

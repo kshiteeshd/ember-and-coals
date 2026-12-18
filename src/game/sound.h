@@ -21,6 +21,10 @@ void setVolumes(float music, float nature, float sfx = -1.0f);   // 0..1 each (s
 void play(const char* cue, float vol = 1.0f, float pan = 0.0f, float pitch = 1.0f, float minGap = 0.03f,
           const char* group = nullptr);
 void playVar(const char* base, int variants, float vol = 1.0f, float pan = 0.0f, float minGap = 0.045f);  // rotates base_1..base_n
+/** playVar with a pitch (an enhanced foe: its family's voice, deeper) and a throttle group. */
+void playVarEx(const char* base, int variants, float vol, float pan, float pitch, float minGap, const char* group);
+/** World x to stereo pan (the field is panned gently, never hard to one ear). */
+inline float panOf(float wx) { float p = (wx - 1000.0f) / 1400.0f; return p < -0.6f ? -0.6f : p > 0.6f ? 0.6f : p; }
 void playDelayed(const char* cue, float delay, float vol = 1.0f);   // sequenced stingers (victory braziers)
 /** Looped SFX channels (audio/sfx/<cue>.ogg streamed): set the target gain each frame
  *  (0 stops with a fade). Gains are smoothed in update(); the SFX bus + duck apply. */

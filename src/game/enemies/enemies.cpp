@@ -1,9 +1,11 @@
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include "game/ui/theme.h"
 #include "game/enemies/enemies.h"
 #include "game/economy/economy.h"
 #include "game/fx/particles.h"
+#include "game/sound.h"
 #include "engine/render/renderer.h"
 #include "game/world/world_view.h"
 #include "game/fx/particles.h"
@@ -116,10 +118,35 @@ Vector2 Enemies::at(const Route& ro, float s, Vector2* tangent) const {
   return Vector2Lerp(ro.pts[i], ro.pts[i + 1], t);
 }
 
+// ---------------------------------------------------------------- sound (tools/audio/creatures.py)
+// Each family has its own voice (hurt), its own death (an effect, no voice) and a quiet attack.
+// An enhanced form is its family, three semitones deeper. Hurt is kept sparse: a real blow, a
+// family heard at most every 0.4 s, and no more than a dozen foes a second across the field.
+namespace {
+const char* famOf(EnemyKind k) {
+  static const char* F[] = { "gloamling", "husk", "duskmoth", "bramble", "skitterling", "thornboar", "boghopper",
+                             "inkslime", "inklet", "bonewalker", "shade", "hollowhound", "voidray", "elf", "goblin",
+                             "wolf", "mongoose", "bat", "ifrit", "ifrit", "magus", "magus", "shinobi", "shinobi",
+                             "rakshasa", "rakshasa", "nehebkau", "nehebkau", "yogi", "yogi" };
+  static_assert(sizeof(F) / sizeof(F[0]) == ENEMY_KINDS, "one family per kind");
+  return F[(int)k];
+}
+float pitchOf(const Enemy& e) { return isEnhanced(e.kind, e.tier) ? 0.84f : 1.0f; }
+float famLast[ENEMY_KINDS] = {};
+bool enemySfx(const Enemy& e, const char* ev, int n, float vol, float famGap, float now) {
+  const int f = (int)e.kind;
+  if (famGap > 0) { if (now - famLast[f] < famGap && now >= famLast[f]) return false; famLast[f] = now; }
+  char base[48]; std::snprintf(base, sizeof(base), "en_%s_%s", famOf(e.kind), ev);
+  sound::playVarEx(base, n, vol, sound::panOf(e.pos.x), pitchOf(e), 0.0f, nullptr);
+  return true;
+}
+void traitSfx(const char* cue, Vector2 at, float vol, float gap) { sound::play(cue, vol, sound::panOf(at.x), 1, gap); }
+} // namespace
+
 void Enemies::spawn(EnemyKind k, int entry, int tier, int from) {
   const EnemyDef& d = enemyDef(k);
   kindStats(k).spawned++;
-  Enemy e; e.kind = k; e.tier = std::clamp(tier, 0, ENEMY_TIERS - 1); e.hp = e.maxHp = e.trail = d.hp * tierDef(e.tier).hp * hpScale; e.seed = r.range(0, 100); e.id = nextId++;
+  Enemy e; e.kind = k; e.tier = std::clamp(tier, 0, ENEMY_TIERS - 1); e.hp = e.maxHp = e.trail = tierHp(d, e.tier) * hpScale; e.seed = r.range(0, 100); e.id = nextId++;
   if (mandala && from == ARRIVE_ROAD) e.rise = 0;
   if (!rifts.empty() && entry % (int)rifts.size() < (int)lastSpawn.size()) lastSpawn[entry % rifts.size()] = clock;
   {   // every enemy follows the road, flyers too (above it)
@@ -145,6 +172,12 @@ void Enemies::spawn(EnemyKind k, int entry, int tier, int from) {
     }
   }
   list.push_back(e);
+  if (!frozen) {
+    if (d.size >= 128) traitSfx("arr_boss", e.pos, 1.0f, 4.0f);
+    else if (e.arrive == ARRIVE_SKY) traitSfx("arr_sky", e.pos, 0.7f, 1.2f);
+    else if (e.arrive == ARRIVE_LAKE) traitSfx("arr_lake", e.pos, 0.7f, 1.2f);
+    else if (e.rise < 1) traitSfx("arr_mandala", e.pos, 0.6f, 1.5f);
+  }
 }
 
 void Enemies::showcase(Vector2 c) {
@@ -171,6 +204,32 @@ void Enemies::hitTestStep(int n) {
   if (k == (int)Hit::Slash) bleed(i, list[i].maxHp * 0.01f, 3);
 }
 
+void Enemies::stun(int i, float secs) {
+  if (i < 0 || i >= (int)list.size() || enemyDef(list[i].kind).flying) return;
+  Enemy& e = list[i];
+  secs *= ccTake(enemyDef(e.kind), e.tier);
+  if (secs >= 0.5f) {   // a real stun counts: the same foe stunned again within 6 s gets half, then a quarter, then 4 s free
+    if (e.stunImmune > 0) return;
+    secs *= e.stunN == 0 ? 1.0f : e.stunN == 1 ? 0.5f : 0.25f;
+    if (e.stunN == 0) e.stunWin = 6;
+    if (++e.stunN >= 3) { e.stunImmune = secs + 4; e.stunN = 0; }
+  }
+  e.stunT = std::max(e.stunT, secs);
+}
+
+void Enemies::fireOn(Enemy& e, float& dps, float& secs) {
+  if (wet(e)) {   // steam: the fire hisses out sooner, and the foe stumbles in the cloud
+    secs *= 0.5f; e.slowT = std::max(e.slowT, 1.0f); e.slow = std::max(e.slow, 0.2f * ccTake(enemyDef(e.kind), e.tier));
+    if (fx && r.chance(0.5f)) fx->smoke(e.pos, e.alt + enemyDef(e.kind).height * 0.5f, 2, enemyDef(e.kind).radius * 0.5f);
+  }
+  if (e.coatKind == 2 && e.coatT > 0) dps *= 1.5f;   // slime catches
+  if (weather == Weather::Ash) dps *= 1.25f;
+  if (weather == Weather::Snow) secs *= 0.75f;
+  if (isSpecial(e.tier)) dps *= 0.5f;
+}
+
+void Enemies::slipped(const Enemy& e) { if (!frozen) traitSfx("tr_slip", e.pos, 0.55f, 0.6f); }
+
 static KindStats g_kindStats[ENEMY_KINDS];
 KindStats& kindStats(EnemyKind k) { return g_kindStats[(int)k % ENEMY_KINDS]; }
 void resetKindStats() { for (auto& s : g_kindStats) s = {}; }
@@ -185,14 +244,16 @@ bool Enemies::damage(int i, float amount, Vector2 from, float pierce, Hit hit) {
   const float mul = hitMul(e.kind, hit);
   if (mul <= 0) { kindStats(e.kind).immune += amount; if (fx && r.chance(0.3f)) fx->smoke(e.pos, bodyZ(i), 1, d.radius * 0.4f); return false; }   // it cannot be hurt that way
   if (d.trait == Trait::Dodge && !heroBlow && e.litT <= 0 && (hit == Hit::Pierce || hit == Hit::Shock) && r.chance(folkVariant(e.kind) ? 0.5f : 0.35f)) {   // sidestepped
-    e.dodgeT = 0.22f; if (fx) fx->footDust(e.pos); kindStats(e.kind).dodged += amount;
+    e.dodgeT = 0.22f; if (fx) fx->footDust(e.pos); kindStats(e.kind).dodged += amount; traitSfx("tr_dodge", e.pos, 0.7f, 0.25f);
     return false;
   }
   amount *= mul;
   if (e.stunt == 1) amount *= 0.5f;   // the Yogi on his stick, unshaken
   e.trail = std::max(e.trail, e.hp);
-  float dealt = amount * (1 - tierArmor(d.armor, e.tier) * (1 - pierce));
-  if (e.ward > 0) { const float soak = std::min(e.ward, dealt); e.ward -= soak; dealt -= soak; kindStats(e.kind).warded += soak; if (e.ward <= 0 && fx) fx->zap(e.pos, bodyZ(i)); }   // the Magus's ward takes it first
+  if (hit == Hit::Shock && wet(e)) amount *= 1.25f;                 // lightning through water
+  if (hit == Hit::Fire && weather == Weather::Ash) amount *= 1.25f;   // ash in the air: fire runs hotter
+  float dealt = amount * (1 - tierArmor(d, e.tier) * (1 - pierce));
+  if (e.ward > 0) { traitSfx("tr_ward_hit", e.pos, 0.6f, 0.15f); const float soak = std::min(e.ward, dealt); e.ward -= soak; dealt -= soak; kindStats(e.kind).warded += soak; if (e.ward <= 0 && fx) fx->zap(e.pos, bodyZ(i)); }   // the Magus's ward takes it first
   if (e.exposedT > 0 && !heroBlow) dealt *= 1.15f;
   if (e.markedT > 0 || e.litT > 0) dealt *= std::max(e.markedT > 0 ? 1.2f : 1.0f, e.litT > 0 ? 1 + e.litBonus : 1.0f);   // a mark and a firefly don't stack: the stronger holds
   { const float got = std::min(dealt, std::max(0.0f, e.hp)); KindStats& ks = kindStats(e.kind);
@@ -213,14 +274,20 @@ bool Enemies::damage(int i, float amount, Vector2 from, float pierce, Hit hit) {
   if (hit == Hit::Fire) e.scorch = std::min(0.35f, e.scorch + 0.03f);
   e.lastHit = hit;
   e.barT = 3.0f;
-  if (d.trait == Trait::Charge && e.chargeCd <= 0 && e.hp > 0) { e.chargeT = 1.3f; e.chargeCd = 5.0f; if (fx) fx->dustRing(e.pos, 22, false); }   // struck: it charges
+  if (d.trait == Trait::Charge && e.chargeCd <= 0 && e.hp > 0) { e.chargeT = 1.3f; e.chargeCd = 5.0f; if (fx) fx->dustRing(e.pos, 22, false); traitSfx("tr_charge", e.pos, 0.8f, 0.4f); }   // struck: it charges
+  if (d.trait == Trait::Brute && e.hp > 0 && e.hp < e.maxHp * 0.4f && e.hp + dealt >= e.maxHp * 0.4f) traitSfx("tr_brute", e.pos, 0.9f, 0.5f);   // it begins to rage
+  if (e.hp > 0 && !frozen && (dealt >= e.maxHp * 0.04f || hit == Hit::Blast || hit == Hit::Blunt)) {
+    static float hurtAt = -1; static int hurtN = 0;   // a dozen a second at most, field-wide
+    if (clock - hurtAt > 1 || clock < hurtAt) { hurtAt = clock; hurtN = 0; }
+    if (hurtN < 12 && enemySfx(e, "hurt", 3, 0.75f, 0.4f, clock)) hurtN++;
+  }
   return e.hp <= 0;
 }
 
 Vector2 Enemies::predict(int i, float secs) const {
   const Enemy& e = list[i];
   const EnemyDef& d = enemyDef(e.kind);
-  const float spd = d.speed * tierDef(e.tier).speed * speedScale * (1 - e.slow);
+  const float spd = d.speed * tierDef(e.tier).speed * speedScale * paceMul(e) * (1 - e.slow);
   if (e.rise < 1) return e.pos;
   Vector2 tg; Vector2 c = at(routes[e.route], e.s + spd * secs, &tg);
   return { c.x + (e.pos.x - at(routes[e.route], e.s, nullptr).x), c.y + (e.pos.y - at(routes[e.route], e.s, nullptr).y) };   // keep its lane offset
@@ -278,6 +345,11 @@ void Enemies::kill(size_t i) {
   const int bounty = std::max(1, (int)std::lround(bountyOf(e.kind, e.tier) * bountyMul));   // by threat, scaled by the level's tier and wave (economy.h)
   floaters.push_back({ { e.pos.x, e.pos.y - e.alt - d.height }, 0, bounty });
   embers += bounty; earned += bounty; kills++;
+  if (!frozen) {   // its body's own end (no voice); a big wave's deaths thin out
+    static float deathAt = -1; static int deathN = 0;
+    if (clock - deathAt > 0.5f || clock < deathAt) { deathAt = clock; deathN = 0; }
+    if (deathN++ < 5) enemySfx(e, "death", 2, d.size >= 128 ? 1.0f : 0.8f, 0, clock);
+  }
 }
 
 void Enemies::riftOpen(std::vector<float>& out) const {
@@ -295,7 +367,7 @@ void Enemies::riftOpen(std::vector<float>& out) const {
 void Enemies::split(const Enemy& pa) {
   const EnemyDef& d = enemyDef(EnemyKind::Inklet);
   for (int k = 0; k < 2; k++) {
-    Enemy c; c.kind = EnemyKind::Inklet; c.tier = pa.tier; c.hp = c.maxHp = c.trail = d.hp * tierDef(c.tier).hp * hpScale; c.seed = r.range(0, 100); c.id = nextId++;
+    Enemy c; c.kind = EnemyKind::Inklet; c.tier = pa.tier; c.hp = c.maxHp = c.trail = tierHp(d, c.tier) * hpScale; c.seed = r.range(0, 100); c.id = nextId++;
     c.route = pa.route; c.s = std::max(0.0f, pa.s + (k ? 7.0f : -7.0f)); c.lane = c.laneGoal = std::clamp(pa.lane + (k ? 0.35f : -0.35f), -0.9f, 0.9f);
     c.pos = { pa.pos.x + (k ? 5.0f : -5.0f), pa.pos.y }; c.yaw = pa.yaw; c.anim = k * 0.5f;
     born.push_back(c);
@@ -388,7 +460,7 @@ void Enemies::update(float dt) {
     }
     if (e.arrive == ARRIVE_LAKE) {   // dripping, it walks up the bank to the road
       const Vector2 goal = at(routes[e.route], e.s, nullptr), dv = Vector2Subtract(goal, e.pos);
-      const float dist = Vector2Length(dv), step = d.speed * tierDef(e.tier).speed * speedScale * (1 - e.slow) * dt;
+      const float dist = Vector2Length(dv), step = d.speed * tierDef(e.tier).speed * speedScale * paceMul(e) * (1 - e.slow) * dt;
       if (dist <= step + 1) { e.arrive = ARRIVE_ROAD; e.lane = e.laneGoal = 0; }
       else {
         e.pos = Vector2Add(e.pos, Vector2Scale(dv, step / dist));
@@ -416,13 +488,15 @@ void Enemies::update(float dt) {
     }
     if (d.trait == Trait::Revive && e.downT > 0) {   // lying as bones: it pulls itself back together
       e.downT -= dt;
-      if (e.downT <= 0) { e.hidden = false; e.barT = 2; if (fx) fx->dustRing(e.pos, 16, false); }
+      if (e.downT <= 0) { e.hidden = false; e.barT = 2; if (fx) fx->dustRing(e.pos, 16, false); traitSfx("tr_revive_up", e.pos, 0.8f, 0.3f); }
       continue;
     }
     if (d.trait == Trait::Phase) {   // fades out of the world for 1.2 s in every 4.5
       e.phaseT += dt;
       const float cyc = std::fmod(e.phaseT + e.seed * 0.045f, 4.5f);
+      const bool was = e.hidden;
       e.hidden = cyc > 3.3f;
+      if (e.hidden != was) traitSfx(e.hidden ? "tr_phase_out" : "tr_phase_in", e.pos, 0.6f, 0.3f);
       e.fade = damp(e.fade, e.hidden ? 0.16f : 1.0f, 7.0f, dt);
     }
     e.chargeCd = std::max(0.0f, e.chargeCd - dt);
@@ -434,12 +508,14 @@ void Enemies::update(float dt) {
       const float W = folkVariant(e.kind) ? 45.0f : 20.0f;
       for (auto& o : list) if (&o != &e && o.hp > 0 && !o.hidden && groundDist(o.pos, e.pos) < 72) { o.ward = std::max(o.ward, W * hpScale); o.wardT = 8; }   // its company, not itself: kill it first
       if (fx) { fx->flare(e.pos, e.alt + d.height * 0.85f, 4, 14); fx->dustRing(e.pos, 60, true); }
+      traitSfx("tr_ward", e.pos, 0.8f, 0.5f);
     }
     if (d.trait == Trait::Brute && e.hp < e.maxHp * 0.4f) boost *= 1.45f;   // badly hurt, the Rakshasa rages on
     if (e.chargeT > 0) { e.chargeT -= dt; boost = 2.6f; }
     if (d.trait == Trait::Pack) {   // with two of its pack near, it runs faster
       int near = 0;
       for (auto& o : list) if (&o != &e && o.kind == e.kind && groundDist(o.pos, e.pos) < 75) near++;
+      if (near >= 2 && !e.packed) traitSfx("tr_pack", e.pos, 0.75f, 4.0f);   // the pack finds itself: one call
       e.packed = near >= 2;
       if (e.packed) boost *= 1.35f;
     }
@@ -448,6 +524,8 @@ void Enemies::update(float dt) {
     if (e.markedT > 0) e.markedT -= dt;
     if (e.litT > 0 && (e.litT -= dt) <= 0) e.litBonus = 0;
     if (e.dizzyT > 0) e.dizzyT -= dt;
+    if (e.stunWin > 0 && (e.stunWin -= dt) <= 0) e.stunN = 0;
+    if (e.stunImmune > 0) e.stunImmune -= dt;
     if (e.coatT > 0) {   // wet or slimed: drips fall from it as it dries off
       e.coatT -= dt;
       if ((e.coatDrip -= dt) <= 0) {
@@ -475,7 +553,9 @@ void Enemies::update(float dt) {
       if (e.heldT > 0 && e.stunT <= 0 && enemyAttacks(e.kind)) {
         if (e.atkT < 0) { e.atk = r.chance(0.5f) ? 1 : 2; e.atkGap = r.range(0.2f, 0.5f); e.atkT = ATK_TIME + e.atkGap - r.range(0.05f, 0.35f); }
         e.atkT += dt;
-        if (e.atkT >= ATK_TIME + e.atkGap) { e.atkT = 0; if (r.chance(0.7f)) e.atk = (uint8_t)(3 - e.atk); e.atkGap = r.range(0.2f, 0.5f); }
+        if (e.atkT >= ATK_TIME + e.atkGap) { e.atkT = 0; if (r.chance(0.7f)) e.atk = (uint8_t)(3 - e.atk); e.atkGap = r.range(0.2f, 0.5f);
+          char c[48]; std::snprintf(c, sizeof(c), "en_%s_attack_%d", famOf(e.kind), e.atk);   // the motion only, quiet
+          sound::play(c, 0.55f, sound::panOf(e.pos.x), pitchOf(e), 0.12f, "en_attack"); }
       } else e.atkT = -1;
       if (d.trait != Trait::Hop) e.alt = 0;
       e.hitFlash = std::max(0.0f, e.hitFlash - dt);
@@ -485,7 +565,7 @@ void Enemies::update(float dt) {
     }
     e.atkT = -1;   // free again: it walks on
     if (d.trait == Trait::Levitate) {   // the Yogi: now and then onto his stick (stands still), or up into the lotus (floats on)
-      if (e.stunt == 0 && (e.stuntCd -= dt) <= 0) { e.stunt = (e.stuntN++ % 2) ? 2 : 1; e.stuntT = 0; }
+      if (e.stunt == 0 && (e.stuntCd -= dt) <= 0) { e.stunt = (e.stuntN++ % 2) ? 2 : 1; e.stuntT = 0; if (e.stunt == 2) traitSfx("tr_levitate", e.pos, 0.6f, 1.0f); }
       if (e.stunt) {
         e.stuntT += dt;
         if (e.stuntT >= (e.stunt == 1 ? Enemy::TREE_T : e.lotusT())) { e.stunt = 0; e.stuntCd = r.range(2.5f, 4.0f); }
@@ -496,18 +576,19 @@ void Enemies::update(float dt) {
         continue;
       }
     }
-    const float spd = d.speed * tierDef(e.tier).speed * speedScale * (1 - (e.airborne() ? 0.0f : e.slow)) * boost;
+    const float spd = d.speed * tierDef(e.tier).speed * speedScale * paceMul(e) * (1 - (e.airborne() ? 0.0f : e.slow)) * boost;
     {
       const Route& ro = routes[e.route];
       if (d.trait == Trait::Hop) {   // crouch, leap, land: it covers ground only in the air, where slows can't hold it
         const float fr = e.anim - std::floor(e.anim);
         const bool air = fr >= 0.25f && fr < 0.85f;
-        const float rate = d.speed * tierDef(e.tier).speed * speedScale * boost * (air ? 1.0f : 1 - e.slow) / d.stride;   // hops per second
+        const float rate = d.speed * tierDef(e.tier).speed * speedScale * paceMul(e) * boost * (air ? 1.0f : 1 - e.slow) / d.stride;   // hops per second
         e.anim += rate * dt;
         if (air) e.s += rate * d.stride / 0.6f * dt;
         const float fr2 = e.anim - std::floor(e.anim);
         e.alt = fr2 >= 0.25f && fr2 < 0.85f ? std::sin((fr2 - 0.25f) / 0.6f * PIF) * 20 : 0;
-        if (fx && fr < 0.85f && fr2 >= 0.85f) fx->dustRing(e.pos, 10, false);   // it lands
+        if (fr < 0.25f && fr2 >= 0.25f) traitSfx("tr_hop", e.pos, 0.45f, 0.18f);           // it leaps
+        if (fr < 0.85f && fr2 >= 0.85f) { if (fx) fx->dustRing(e.pos, 10, false); traitSfx("tr_land", e.pos, 0.45f, 0.18f); }   // it lands
       } else {
         e.s += spd * dt;
         if (!d.flying) e.anim += spd * dt / d.stride;
@@ -520,7 +601,8 @@ void Enemies::update(float dt) {
       // lane: wander across the road, gathering to the middle at the portals
       e.laneT -= dt;
       if (d.trait == Trait::Weave || d.trait == Trait::Dodge) {   // darts from side to side across the whole road
-        if (e.laneT <= 0) { e.laneGoal = e.laneGoal > 0 ? r.range(-0.9f, -0.5f) : r.range(0.5f, 0.9f); e.laneT = r.range(0.45f, 0.8f); }
+        if (e.laneT <= 0) { e.laneGoal = e.laneGoal > 0 ? r.range(-0.9f, -0.5f) : r.range(0.5f, 0.9f); e.laneT = r.range(0.45f, 0.8f);
+          if (d.trait == Trait::Weave && r.chance(0.3f)) traitSfx("tr_weave", e.pos, 0.4f, 0.5f); }
         e.lane = damp(e.lane, e.laneGoal, 5.0f, dt);
       } else {
         if (e.laneT <= 0) { e.laneGoal = r.range(-0.7f, 0.7f); e.laneT = r.range(1.5f, 4); }
@@ -552,9 +634,10 @@ void Enemies::update(float dt) {
       e.revived = true; e.hp = e.trail = e.maxHp * 0.5f; e.downT = 2.6f; e.hidden = true;
       e.burnT = e.poisonT = e.bleedT = 0; e.bleedStacks = 0; e.scorch = 0;
       if (fx) fx->gush(e.pos, 0, fluidOf(e.kind), d.size * 0.2f);
+      traitSfx("tr_revive_down", e.pos, 0.8f, 0.2f);
       i++; continue;
     }
-    if (d.trait == Trait::Split) split(e);
+    if (d.trait == Trait::Split) { split(e); traitSfx("tr_split", e.pos, 0.8f, 0.2f); }
     kill(i); list.erase(list.begin() + i);
   }
   for (auto& b : born) list.push_back(b);
@@ -573,7 +656,7 @@ void Enemies::update(float dt) {
     const EnemyDef& d = enemyDef(e.kind);
     bool arrived = e.s >= routes[e.route].len - 4;
     if (arrived) kindStats(e.kind).leaked++;
-    if (arrived) leakDamage += d.size >= 128 ? 5 : d.flying ? (d.armor > 0.2f ? 2 : 1) : d.size >= 64 ? 2 : 1;   // moths are many and light   // it reaches the Heartflame
+    if (arrived) leakDamage += d.size >= 128 || isSpecial(e.tier) ? 5 : d.flying ? (d.armor > 0.2f ? 2 : 1) : d.size >= 64 ? 2 : 1;   // moths are many and light   // it reaches the Heartflame
     return arrived;
   }), list.end());
   leaked += (int)(before - list.size());
@@ -587,6 +670,7 @@ void Enemies::submit(Renderer& R, const EnemySheets& art, float t) const {
     DrawItem it;
     it.sprite = art.of(e.kind, e.tier) + dir * enemyFrames(e.kind) + e.frame();
     it.depth = depthAt(e.pos.y) + 0.2f;
+    if (isSpecial(e.tier)) it.scale = 1.2f;   // the crowned: a head taller than their kin
     if (d.flying) { it.pos = { e.pos.x, e.pos.y - e.alt }; it.lift = e.alt; it.shadow = 0.7f; }
     if (e.arrive == ARRIVE_SKY && art.parachute > 0) {   // the canopy above it, strings to its shoulders
       DrawItem pc; pc.sprite = art.parachute; pc.depth = depthAt(e.pos.y) + 0.21f;
@@ -673,9 +757,9 @@ void Enemies::drawBars(const Camera2D& cam) const {
   // fill; shown for 3 s after a hit, then fading.
   const float px = std::max(2.0f, std::round(cam.zoom * 2));   // one art pixel in screen px
   for (const Enemy& e : list) {
-    if (e.barT <= 0) continue;
+    if (barMode == 0 || (e.barT <= 0 && barMode == 1) || e.hp <= 0) continue;
     const EnemyDef& d = enemyDef(e.kind);
-    float a = std::min(1.0f, e.barT / 0.4f);
+    float a = e.barT > 0 ? std::max(barMode == 2 ? 0.85f : 0.0f, std::min(1.0f, e.barT / 0.4f)) : 0.85f;
     int cells = d.size >= 128 ? 18 : d.size >= 64 ? 12 : 8;   // bar length in art pixels by size class
     Vector2 top = GetWorldToScreen2D({ e.pos.x, e.pos.y - e.alt - d.height - 6 }, cam);
     float x0 = std::round((top.x - cells * px / 2) / px) * px, y0 = std::round(top.y / px) * px;
@@ -687,7 +771,11 @@ void Enemies::drawBars(const Camera2D& cam) const {
     DrawRectangle((int)x0, (int)y0, (int)(cells * px), (int)h, A({ 255, 255, 255, 46 }));
     DrawRectangle((int)x0, (int)y0, (int)(std::round(cells * ft * px)), (int)h, A({ 255, 240, 220, 150 }));
     DrawRectangle((int)x0, (int)y0, (int)(std::round(cells * f * px)), (int)h, A(fill));
-    if (isEnhanced(e.kind, e.tier)) {   // enhanced: a gold rim round the bar
+    if (isSpecial(e.tier)) {   // the crowned: a rose-gold rim and three crown points over the bar
+      const Color rose = A({ 255, 150, 200, 235 });
+      DrawRectangleLinesEx({ x0 - px * 0.5f, y0 - px * 0.5f, cells * px + px, h + px }, std::max(1.0f, px * 0.5f), rose);
+      for (int c = 0; c < 3; c++) DrawRectangle((int)(x0 + cells * px * (0.3f + 0.2f * c) - px / 2), (int)(y0 - px * (c == 1 ? 3 : 2)), (int)std::max(1.0f, px), (int)(px * (c == 1 ? 2 : 1)), rose);
+    } else if (isEnhanced(e.kind, e.tier)) {   // enhanced: a gold rim round the bar
       const Color gold = A({ 235, 196, 96, 220 });
       DrawRectangleLinesEx({ x0 - px * 0.5f, y0 - px * 0.5f, cells * px + px, h + px }, std::max(1.0f, px * 0.5f), gold);
     }

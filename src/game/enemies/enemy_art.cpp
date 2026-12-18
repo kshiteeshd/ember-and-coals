@@ -40,40 +40,41 @@ Fluid fluidOf(EnemyKind k) {
 // how many waves and how many plots, never in how tough an enemy is.
 const EnemyDef& enemyDef(EnemyKind k) {
   static EnemyDef D[ENEMY_KINDS] = {
-    { "Gloamling", 48, 8, 44, 40, false, 0, 7, 22, 0.0f, 42 },
-    { "Husk", 64, 8, 20, 285, false, 0, 13, 30, 0.40f, 66 },
-    { "Duskmoth", 64, 6, 34, 70, true, 46, 10, 40, 0.0f, 40 },
-    { "Old Bramblehorn", 128, 8, 25, 1260, false, 0, 26, 64, 0.2f, 170 },
-    { "Skitterling", 48, 8, 58, 35, false, 0, 7, 20, 0.0f, 40, Trait::Weave },
-    { "Thornboar", 64, 8, 32, 165, false, 0, 12, 26, 0.1f, 44, Trait::Charge },
-    { "Bog Hopper", 64, 8, 32, 125, false, 0, 10, 48, 0.0f, 30, Trait::Hop },          // stride = one hop's length
-    { "Ink Slime", 64, 8, 21, 240, false, 0, 13, 24, 0.1f, 26, Trait::Split },
-    { "Inklet", 48, 8, 40, 45, false, 0, 7, 16, 0.0f, 16 },
-    { "Bonewalker", 64, 8, 25, 155, false, 0, 9, 26, 0.15f, 44, Trait::Revive },
-    { "Shade", 64, 8, 31, 170, false, 0, 9, 40, 0.0f, 46, Trait::Phase },
-    { "Hollow Hound", 64, 8, 44, 110, false, 0, 11, 36, 0.0f, 30, Trait::Pack },
-    { "Voidray", 64, 8, 25, 365, true, 58, 16, 40, 0.25f, 30 },
-    { "Elf", 64, 8, 40, 110, false, 0, 8, 30, 0.1f, 58 },
-    { "Goblin", 48, 8, 36, 55, false, 0, 8, 20, 0.1f, 36 },
-    { "Wolf", 64, 8, 62, 105, false, 0, 11, 34, 0.0f, 36, Trait::Pack },        // it never walks: a gallop
-    { "Mongoose", 48, 8, 64, 35, false, 0, 6, 22, 0.0f, 20, Trait::Slip },
-    { "Bat", 48, 6, 54, 22, true, 40, 6, 30, 0.0f, 16 },
+    { "Gloamling", 48, 8, 44, 40, false, 0, 7, 22, 0, 42 },
+    { "Husk", 64, 8, 20, 285, false, 0, 13, 30, 200, 66 },
+    { "Duskmoth", 64, 6, 34, 70, true, 46, 10, 40, 0, 40 },
+    { "Old Bramblehorn", 128, 8, 25, 400, false, 0, 26, 64, 300, 170 },
+    { "Skitterling", 48, 8, 58, 35, false, 0, 7, 20, 0, 40, Trait::Weave },
+    { "Thornboar", 64, 8, 32, 165, false, 0, 12, 26, 35, 44, Trait::Charge },
+    { "Bog Hopper", 64, 8, 32, 125, false, 0, 10, 48, 0, 30, Trait::Hop },          // stride = one hop's length
+    { "Ink Slime", 64, 8, 21, 200, false, 0, 13, 24, 35, 26, Trait::Split },
+    { "Inklet", 48, 8, 40, 45, false, 0, 7, 16, 0, 16 },
+    { "Bonewalker", 64, 8, 25, 155, false, 0, 9, 26, 55, 44, Trait::Revive },
+    { "Shade", 64, 8, 31, 170, false, 0, 9, 40, 0, 46, Trait::Phase },
+    { "Hollow Hound", 64, 8, 44, 110, false, 0, 11, 36, 0, 30, Trait::Pack },
+    { "Voidray", 64, 8, 25, 300, true, 58, 16, 40, 100, 30 },
+    { "Elf", 64, 8, 40, 110, false, 0, 8, 30, 35, 58 },
+    { "Goblin", 48, 8, 36, 55, false, 0, 8, 20, 35, 36 },
+    { "Wolf", 64, 8, 62, 105, false, 0, 11, 34, 0, 36, Trait::Pack },        // it never walks: a gallop
+    { "Mongoose", 48, 8, 64, 35, false, 0, 6, 22, 0, 20, Trait::Slip },
+    { "Bat", 48, 6, 54, 22, true, 40, 6, 30, 0, 16 },
     // the folk of legend, and their stronger variants (about 2.3x the health, a little quicker, more armour)
-    { "Ifrit", 64, 8, 34, 210, false, 0, 9, 30, 0.1f, 54 },
-    { "Azure Ifrit", 64, 8, 37, 475, false, 0, 9, 30, 0.2f, 54 },
-    { "Magus", 64, 8, 27, 170, false, 0, 9, 24, 0.0f, 56, Trait::Ward },
-    { "Umbral Magus", 64, 8, 29, 390, false, 0, 9, 24, 0.1f, 56, Trait::Ward },
-    { "Shinobi", 64, 8, 60, 100, false, 0, 8, 46, 0.0f, 44, Trait::Dodge },
-    { "Crimson Shinobi", 64, 8, 68, 225, false, 0, 8, 46, 0.05f, 44, Trait::Dodge },
-    { "Rakshasa", 64, 8, 23, 530, false, 0, 14, 32, 0.35f, 60, Trait::Brute },
-    { "White Rakshasa", 64, 8, 25, 1205, false, 0, 14, 32, 0.45f, 60, Trait::Brute },
-    { "Nehebkau", 64, 8, 31, 225, false, 0, 9, 30, 0.15f, 54, Trait::Revive },
-    { "Blood Nehebkau", 64, 8, 34, 505, false, 0, 9, 30, 0.25f, 54, Trait::Revive },
-    { "Old Yogi", 64, 8, 36, 155, false, 0, 8, 26, 0.0f, 42, Trait::Levitate },
-    { "Ember Yogi", 64, 8, 40, 350, false, 0, 8, 26, 0.05f, 42, Trait::Levitate },
+    { "Ifrit", 64, 8, 34, 200, false, 0, 9, 30, 35, 54 },
+    { "Azure Ifrit", 64, 8, 37, 400, false, 0, 9, 30, 70, 54 },
+    { "Magus", 64, 8, 27, 170, false, 0, 9, 24, 0, 56, Trait::Ward },
+    { "Umbral Magus", 64, 8, 29, 340, false, 0, 9, 24, 35, 56, Trait::Ward },
+    { "Shinobi", 64, 8, 60, 100, false, 0, 8, 46, 0, 44, Trait::Dodge },
+    { "Crimson Shinobi", 64, 8, 68, 200, false, 0, 8, 46, 35, 44, Trait::Dodge },
+    { "Rakshasa", 64, 8, 23, 320, false, 0, 14, 32, 160, 60, Trait::Brute },
+    { "White Rakshasa", 64, 8, 25, 400, false, 0, 14, 32, 195, 60, Trait::Brute },
+    { "Nehebkau", 64, 8, 31, 200, false, 0, 9, 30, 55, 54, Trait::Revive },
+    { "Blood Nehebkau", 64, 8, 34, 400, false, 0, 9, 30, 90, 54, Trait::Revive },
+    { "Old Yogi", 64, 8, 36, 155, false, 0, 8, 26, 0, 42, Trait::Levitate },
+    { "Ember Yogi", 64, 8, 40, 310, false, 0, 8, 26, 35, 42, Trait::Levitate },
   };
   // Sweeps only (tools): EW_KINDHP="thornboar:0.85,husk:0.9" tries other fixed values game-wide.
   static const bool tuned = [] {
+    for (auto& d : D) { d.rating = d.armor; d.armor = armorShare(d.rating); }   // the table's armour is a rating: keep it, and the share it blocks
     if (const char* v = std::getenv("EW_KINDHP")) {
       std::string s = v;
       for (size_t a = 0; a < s.size();) {
@@ -88,6 +89,19 @@ const EnemyDef& enemyDef(EnemyKind k) {
   }();
   (void)tuned;
   return D[(int)k % ENEMY_KINDS];
+}
+
+float enemyAttack(EnemyKind k, int tier) {
+  // Damage per second to the hero or companion holding it, on the health scale. Set by hand per family
+  // (docs/BALANCE.md): small 5-7, medium 8-14, large 16-26, the boss 40; enhanced x1.6, crowned x2.5.
+  static const float A[ENEMY_KINDS] = {
+    6, 17, 0, 40, 5, 12,        // gloamling, husk, duskmoth, bramblehorn, skitterling, thornboar
+    10, 12, 5, 11, 11, 9, 0,    // bog hopper, ink slime, inklet, bonewalker, shade, hollow hound, voidray
+    10, 6, 10, 5, 0,            // elf, goblin, wolf, mongoose, bat
+    13, 21, 9, 16, 12, 19,      // ifrit, azure, magus, umbral, shinobi, crimson
+    24, 34, 13, 21, 9, 15,      // rakshasa, white, nehebkau, blood, yogi, ember yogi
+  };
+  return A[(int)k % ENEMY_KINDS] * (tier >= SPECIAL ? 2.5f : tier == ENHANCED ? 1.6f : 1.0f);
 }
 
 bool darkKind(EnemyKind k) { return k >= EnemyKind::InkSlime && k <= EnemyKind::Voidray; }
@@ -123,7 +137,7 @@ const char* categoryName(int c) {
 }
 
 float hitMul(EnemyKind k, ew::Hit h) {
-  // docs/ENEMIES.md section 2: every family has one weakness (x1.5) and at most one resistance
+  // docs/BALANCE.md section 2: every family has one weakness (x1.5) and at most one resistance
   // (x0.65); the Ifrit alone is immune (Fire). Hits: Pierce, Slash, Blunt, Blast, Fire, Shock.
   enum { P, SL, BL, BS, F, SH, NO = -1 };
   struct WR { int weak, resist; };
@@ -892,7 +906,7 @@ namespace {
 // Each tier is the same creature recoloured: every hue turned toward the tier's, greys tinted
 // too, eyes and glows in the tier's glow colour. Blue is the weakest, purple the strongest.
 struct Tint { float hue, amount, sat, val; Color glow; };
-// The enhanced form's colours, one per family (docs/ENEMIES.md section 4). A first pass: the whole
+// The enhanced form's colours, one per family (docs/BALANCE.md section 4). A first pass: the whole
 // sheet turned toward them; the per-family detail parts come with the art pass.
 const Tint ENHANCED_TINT[ENEMY_KINDS] = {
   { 270, 0.50f, 0.60f, 0.45f, { 255, 210, 110, 255 } },   // Nightling: near-black ink, gold eyes
@@ -917,7 +931,8 @@ const Tint ENHANCED_TINT[ENEMY_KINDS] = {
 const TierDef TIERS[ENEMY_TIERS] = {
   //  name        hp     speed  armour  ui colour
   { "Base",     1.00f, 1.00f, 0.00f, { 220, 220, 210, 255 } },
-  { "Enhanced", 2.25f, 1.10f, 0.10f, { 235, 196,  96, 255 } },
+  { "Enhanced", 2.00f, 1.10f,   35, { 235, 196,  96, 255 } },   // x2 health, capped at 400 (tierHp)
+  { "Crowned",  1.00f, 1.15f,  250, { 255, 120, 210, 255 } },   // the special grade: 500 health (tierHp)
 };
 Color tintPx(Color c, const Tint& t) {
   if (!c.a) return c;
@@ -953,6 +968,7 @@ const TierDef& tierDef(int t) { return TIERS[std::clamp(t, 0, ENEMY_TIERS - 1)];
 int tierFromName(const std::string& s) {
   if (s == "base") return BASE;
   if (s == "enhanced") return ENHANCED;
+  if (s == "special" || s == "crowned") return SPECIAL;
   return -1;
 }
 

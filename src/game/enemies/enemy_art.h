@@ -10,7 +10,7 @@
 
 namespace ew {
 
-// The ten categories (docs/ENEMIES.md "The ten categories"): light world Gloamlings (Gloamling,
+// The ten categories (docs/BALANCE.md "The ten categories"): light world Gloamlings (Gloamling,
 // Skitterling), Husks, Bramblehorns (Thornboar, Old Bramblehorn), Bogspawn (Bog Hopper), Duskmoths;
 // dark world Inkborn (Ink Slime, Inklet), Bonewalkers, Shades, Hollow Hounds, Voidrays.
 // Then the wild folk and beasts of the light world: Elves, Goblins, Wolves, Mongooses, Bats.
@@ -66,11 +66,16 @@ struct EnemyDef {
   float alt;           // cruise height (world px) for flyers
   float radius;        // ground footprint (world px): grass parting, spacing
   float stride;        // world px travelled per walk cycle
-  float armor;         // 0..1 physical damage blocked
+  float armor;         // the table holds a rating 0..500 (docs/BALANCE.md); at load it becomes the share blocked, r / (r + 300)
   float height;        // world px from the foot to the top of the head (health bar, floaters)
   Trait trait = Trait::None;
+  float rating = 0;    // the armour rating as written (0..500)
 };
 const EnemyDef& enemyDef(EnemyKind k);
+/** Armour on the one scale: a rating 0..500 blocks r / (r + 300) of each blow (100: 25%, 300: 50%, 500: 62%). */
+inline float armorShare(float rating) { return rating > 0 ? rating / (rating + 300) : 0; }
+/** Damage per second a foe deals to a hero or companion holding it (on the same 1-500 scale as health). */
+float enemyAttack(EnemyKind k, int tier);
 
 /** Fighting a hero, ground kinds play one of two attacks (animals bite, the rest strike with their
  *  hands): each ATK_FRAMES frames after the walk cycle in every direction of the sheet. Attack a
@@ -82,28 +87,35 @@ inline bool enemyAttacks(EnemyKind k) { return !enemyDef(k).flying; }
 /** Frames per direction in the kind's sheet (walk cycle, then the attacks). */
 inline int enemyFrames(EnemyKind k) { return enemyDef(k).frames + (enemyAttacks(k) ? 2 * ATK_FRAMES : 0) + enemyExtraFrames(k); }
 
-/** Two variants (docs/ENEMIES.md): 0 the base, in the model's own colours; 1 the enhanced form,
+/** Two variants (docs/BALANCE.md): 0 the base, in the model's own colours; 1 the enhanced form,
  *  x2.25 health, x1.1 pace, +0.1 armour, its own colours, 10% bigger, a gold-rimmed health bar.
  *  (The field is still called `tier` in the code.) The folk's enhanced forms are their own painted
  *  kinds (Azure Ifrit...), so for them the variant multipliers don't apply: see enhancedKind(). */
-constexpr int ENEMY_TIERS = 2;
-constexpr int BASE = 0, ENHANCED = 1;
+constexpr int ENEMY_TIERS = 3;
+/** SPECIAL: the special grade ("Crowned"): the enhanced form crowned by the Gloam, 500 health, +250
+ *  armour, shrugs off two thirds of any slow or stun and half of any burn: stronger than any boss. */
+constexpr int BASE = 0, ENHANCED = 1, SPECIAL = 2;
+inline bool isSpecial(int tier) { return tier >= SPECIAL; }
 /** Enhanced: a variant-1 foe, or a folk variant kind. */
 inline bool isEnhanced(EnemyKind k, int tier) { return tier >= ENHANCED || folkVariant(k); }
 /** The family's enhanced name ("Ironbark" for the Husk). */
 const char* enhancedName(EnemyKind k);
-/** Spacing inside a group by the family's class (world px, centre to centre): docs/WAVES.md section 2. */
+/** Spacing inside a group by the family's class (world px, centre to centre): docs/CAMPAIGN.md section 2. */
 float spacingPx(EnemyKind k);
 /** How an enemy arrives: at the level's spawn (a mandala, a rift, or walking in from off screen), out of
  *  the water nearest the road, or parachuting down from the sky onto the road. */
 enum Arrive { ARRIVE_ROAD = 0, ARRIVE_LAKE = 1, ARRIVE_SKY = 2 };
-struct TierDef { const char* name; float hp, speed, armor; Color ui; };
+struct TierDef { const char* name; float hp, speed, armor; Color ui; };   // hp: a multiplier; armor: rating added
 /** The variant's multipliers (never used with tier 1 on the folk: the wave file maps a folk
  *  "enhanced" group to its variant kind at tier 0). */
 const TierDef& tierDef(int tier);
 /** "base" or "enhanced" -> 0 or 1; -1 if neither. */
 int tierFromName(const std::string& s);
-inline float tierArmor(float base, int tier) { return std::min(0.55f, base + tierDef(tier).armor); }
+inline float tierArmor(const EnemyDef& d, int tier) { return armorShare(d.rating + tierDef(tier).armor); }
+/** A foe's health on the scale: base as written; enhanced x2 capped at 400 (450 for a boss); special 500. */
+inline float tierHp(const EnemyDef& d, int tier) { return tier >= SPECIAL ? 500.0f : tier == ENHANCED ? std::min(d.size >= 128 ? 450.0f : 400.0f, std::max(d.hp, d.hp * tierDef(tier).hp)) : d.hp; }
+/** How much of a slow or stun lands: bosses shrug half, the special grade two thirds. */
+inline float ccTake(const EnemyDef& d, int tier) { return tier >= SPECIAL ? 0.34f : d.size >= 128 ? 0.5f : 1.0f; }
 /** Renders the 16-direction animation sheet of one enemy kind for a world in a tier's colours
  *  (tier -1: the model's own colours, used only by the dev tools). */
 pix3::Sheet enemySheet(EnemyKind k, World w, const Palette& p, Vector3 sun, int tier = 0);

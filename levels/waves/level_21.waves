@@ -1,0 +1,54 @@
+# Level 21: Switchbacks  (realm V, wind. Debut: Magus (wards his company); Umbral Magus late.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Up the face"
+  group shinobi 6
+  pause reach
+  group hollowhound 8
+
+wave "The star-priest"           # teach: with an escort his ward shows on
+  group magus 1 with wolf 4
+  pause long
+  group magus 2
+
+wave "Warded"
+  group elf 8 with magus 2
+  pause half
+  group duskmoth 8
+
+wave "Switchback"
+  group bonewalker 6
+  pause reach
+  group magus 3
+
+wave "Wind on the face"
+  group bat 12 with bat 2 enhanced
+  pause half
+  group shinobi 6 with shinobi 1 enhanced
+
+wave "A breath"
+  breather 22
+  group magus 4 space 80
+
+wave "Shade and shield"
+  group shade 7 with magus 2
+  pause reach
+  group inkslime 4 with inkslime 1 enhanced
+
+wave "The umbral act"            # the enhanced form
+  group magus 1 enhanced
+  pause half
+  group hollowhound 9 with magus 2
+  pause reach
+  group elf 4 enhanced
+
+wave "The top of the slope"      # signature
+  group wolf 9 with magus 1 enhanced
+  pause half
+  group shinobi 7 with shinobi 2 enhanced
+  pause reach
+  group bonewalker 6 with magus 2

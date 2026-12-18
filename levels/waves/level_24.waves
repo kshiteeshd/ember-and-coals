@@ -1,0 +1,59 @@
+# Level 24: Crater Rim  (realm V, ash. Debut: Rakshasa (large; slows hold half; rages); White Rakshasa late. Entry 1; the crater lake.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Both sides of the rim"
+  group husk 3
+  pause reach
+  group ifrit 4 entry 1
+
+wave "The demon of the epics"    # teach: alone
+  group rakshasa 1
+  pause long
+  group rakshasa 2 entry 1
+
+wave "Rage"
+  group rakshasa 2
+  pause half
+  group shinobi 7 entry 1
+
+wave "Out of the crater lake"
+  group bonewalker 7 from lake
+  pause reach
+  group rakshasa 2 entry 1
+
+wave "Warded giants"
+  group rakshasa 2 with magus 2
+  pause half
+  group bat 14 entry 1
+
+wave "A breath"
+  breather 22
+  group husk 4 entry alt space 80
+
+wave "Ash and bark"
+  group husk 4 with husk 1 enhanced
+  pause reach
+  group ifrit 5 entry 1 with ifrit 1 enhanced
+
+wave "Shades on the rim"
+  group shade 7 with shade 2 enhanced
+  pause half
+  group rakshasa 3 entry 1
+
+wave "The white act"             # the enhanced form
+  group rakshasa 1 enhanced
+  pause half
+  group rakshasa 3 entry 1
+  pause reach
+  group magus 1 enhanced
+
+wave "The trap"                  # signature
+  group rakshasa 3 with rakshasa 1 enhanced
+  pause half
+  group shinobi 7 entry 1 with shinobi 2 enhanced
+  pause reach
+  group husk 2 enhanced

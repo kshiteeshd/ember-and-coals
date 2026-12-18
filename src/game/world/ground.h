@@ -26,6 +26,7 @@ struct GroundData {
   struct TuftSeed { Vector2 pos; uint8_t style, variant; bool flip; uint8_t shade; };
   std::vector<TuftSeed> tufts;         // pixel grass tufts (the old grass: EW_TUFTS=1)
   Image field{};                       // the meadow: where grass grows, one texel per art px
+  Image bare{}, bareN{};                        // the land before its roads, half size (the load reveal draws the road in over it)
   std::vector<MeadowStyle> styles;     // the meadow: each grass style
   Color grassHi{}, flowers[4]{};
   Vector3 tierLift{ 0.14f, 0.1f, 0.02f };   // the meadow on raised ground
@@ -57,6 +58,7 @@ public:
 
   GroundLayer layer;
   float density = 1;                 // grass tuft density (graphics setting)
+  bool wantBare = false;             // keep the land before its roads (the load reveal); set before building
   GrassField grass;
   TuftField tufts;
   MeadowField meadow;

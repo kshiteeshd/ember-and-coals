@@ -1,54 +1,51 @@
-# Level 8: The Split  (realm II; the road forks to two flames; introduces the Wolf: packs, faster
-# together, weak to arrows). The first Ironbark (enhanced Husk) in wave 7.
+# Level 8: The Split  (realm II, wind. Debut: Duskmoth, the first medium foe. The road forks to two flames.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
-purse 420
+purse 0
 build 32
 breather 16
 
-wave "The fork"
-  group goblin 8
+wave "Two farms"
+  group goblin 9
   pause reach
-  group gloamling 6
+  group bat 7
 
-wave "Howls"                     # teach
-  group gloamling 5
-  pause reach
-  group wolf 2
+wave "Moths"                     # teach: alone
+  group duskmoth 3
+  pause long
+  group duskmoth 3
 
-wave "The pack"                  # test
-  group wolf 4
-  pause reach
-  group goblin 10 with husk 1
-
-wave "Wings over the fork"
+wave "Moths and mobs"
+  group goblin 9
+  pause half
   group duskmoth 4
-  pause half
-  group wolf 4
 
-wave "Bark and fur"
-  group husk 2
-  pause half
-  group wolf 4
+wave "Out of the pond"
+  group mongoose 6 from lake
   pause reach
-  group skitterling 5
+  group bat 8
+
+wave "Wind-blown"
+  group duskmoth 5
+  pause half
+  group skitterling 7 with skitterling 2 enhanced
 
 wave "A breath"
   breather 22
-  group goblin 8 space 44
+  group goblin 9 space 40
 
-wave "Iron in the bark"
-  group husk 1 enhanced
-  pause half
-  group wolf 4
+wave "Grey wings"                # the enhanced form
+  group duskmoth 2 enhanced
   pause reach
-  group goblin 10 with thornboar 1
+  group duskmoth 5
+  pause half
+  group bat 3 enhanced
 
-wave "Both ways"                 # signature: packs and mobs, every fork busy
-  group wolf 5
+wave "Both farms"                # signature
+  group goblin 10 with goblin 2 enhanced
   pause half
-  group goblin 12 with husk 1
-  pause half
-  group wolf 5
+  group duskmoth 6
   pause reach
-  group husk 1 enhanced
-  group duskmoth 4
+  group mongoose 7 with mongoose 1 enhanced
+  pause half
+  group duskmoth 2 enhanced

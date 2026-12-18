@@ -1,0 +1,49 @@
+# Level 17: The Stone Ring  (realm IV, snow. Debut: Bonewalker (rises once).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Snow on the stones"
+  group inkslime 3
+  pause reach
+  group elf 6
+
+wave "The dead walk"             # teach: alone
+  group bonewalker 3
+  pause long
+  group bonewalker 3
+
+wave "Bones and ink"
+  group bonewalker 4
+  pause half
+  group inkslime 3
+
+wave "Round the ring"
+  group hollowhound 8 with hollowhound 1 enhanced
+  pause reach
+  group bonewalker 4
+
+wave "Cold wings"
+  group duskmoth 7 with duskmoth 1 enhanced
+  pause half
+  group boghopper 6
+
+wave "A breath"
+  breather 22
+  group bonewalker 5 space 60
+
+wave "Old bones"                 # the enhanced form
+  group bonewalker 2 enhanced
+  pause reach
+  group bonewalker 5
+  pause half
+  group thornboar 3 enhanced
+
+wave "The ring's dead"           # signature
+  group bonewalker 6 with bonewalker 2 enhanced
+  pause half
+  group inkslime 4 with inkslime 1 enhanced
+  pause reach
+  group elf 7 with elf 2 enhanced

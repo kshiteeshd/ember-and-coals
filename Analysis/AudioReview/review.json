@@ -1,0 +1,1654 @@
+{
+ "submitted": "2026-12-18T08:06:55.721Z",
+ "items": {
+  "ui_click_1": {
+   "good": true,
+   "note": ""
+  },
+  "ui_click_2": {
+   "good": true,
+   "note": ""
+  },
+  "ui_click_3": {
+   "good": true,
+   "note": ""
+  },
+  "ui_confirm": {
+   "good": true,
+   "note": ""
+  },
+  "ui_back": {
+   "good": true,
+   "note": ""
+  },
+  "pause": {
+   "good": true,
+   "note": ""
+  },
+  "resume": {
+   "good": true,
+   "note": ""
+  },
+  "test_sfx": {
+   "good": true,
+   "note": ""
+  },
+  "notify_info": {
+   "good": true,
+   "note": ""
+  },
+  "notify_noembers": {
+   "good": true,
+   "note": ""
+  },
+  "wave_started": {
+   "good": true,
+   "note": ""
+  },
+  "wave_final": {
+   "good": true,
+   "note": ""
+  },
+  "wave_cleared": {
+   "good": true,
+   "note": ""
+  },
+  "wave_early": {
+   "good": true,
+   "note": ""
+  },
+  "coin_1": {
+   "good": true,
+   "note": ""
+  },
+  "coin_2": {
+   "good": true,
+   "note": ""
+  },
+  "coin_3": {
+   "good": true,
+   "note": ""
+  },
+  "gem_earned": {
+   "good": true,
+   "note": ""
+  },
+  "victory_stinger": {
+   "good": true,
+   "note": ""
+  },
+  "brazier_1": {
+   "good": true,
+   "note": ""
+  },
+  "brazier_2": {
+   "good": true,
+   "note": ""
+  },
+  "brazier_3": {
+   "good": true,
+   "note": ""
+  },
+  "defeat_stinger": {
+   "good": true,
+   "note": ""
+  },
+  "heart_extinguished": {
+   "good": true,
+   "note": ""
+  },
+  "heart_breach": {
+   "good": true,
+   "note": ""
+  },
+  "heart_warn_low": {
+   "good": true,
+   "note": ""
+  },
+  "heart_warn_critical": {
+   "good": true,
+   "note": ""
+  },
+  "heart_crackle": {
+   "good": true,
+   "note": ""
+  },
+  "heartbeat_low": {
+   "good": true,
+   "note": ""
+  },
+  "heartbeat_critical": {
+   "good": true,
+   "note": ""
+  },
+  "build_keep": {
+   "good": true,
+   "note": ""
+  },
+  "build_mortar": {
+   "good": true,
+   "note": ""
+  },
+  "build_storm": {
+   "good": true,
+   "note": ""
+  },
+  "build_bigtop": {
+   "good": true,
+   "note": ""
+  },
+  "build_firefly": {
+   "good": true,
+   "note": ""
+  },
+  "upgrade_lv2": {
+   "good": true,
+   "note": ""
+  },
+  "upgrade_lv3": {
+   "good": true,
+   "note": ""
+  },
+  "spec_fire": {
+   "good": true,
+   "note": ""
+  },
+  "spec_poison": {
+   "good": true,
+   "note": ""
+  },
+  "spec_blast": {
+   "good": true,
+   "note": ""
+  },
+  "mortar_cluster": {
+   "good": true,
+   "note": ""
+  },
+  "slag_hit": {
+   "good": true,
+   "note": ""
+  },
+  "sell": {
+   "good": true,
+   "note": ""
+  },
+  "mortar_fire_1": {
+   "good": true,
+   "note": ""
+  },
+  "mortar_fire_2": {
+   "good": true,
+   "note": ""
+  },
+  "pip_wand": {
+   "good": true,
+   "note": ""
+  },
+  "pip_lob": {
+   "good": true,
+   "note": ""
+  },
+  "firefly_release": {
+   "good": true,
+   "note": ""
+  },
+  "spire_charge_hum": {
+   "good": true,
+   "note": ""
+  },
+  "editor_save": {
+   "good": true,
+   "note": ""
+  },
+  "editor_undo": {
+   "good": true,
+   "note": ""
+  },
+  "editor_redo": {
+   "good": true,
+   "note": ""
+  },
+  "editor_tool_tick": {
+   "good": true,
+   "note": ""
+  },
+  "music_home": {
+   "good": true,
+   "note": ""
+  },
+  "music_map": {
+   "good": true,
+   "note": ""
+  },
+  "music_level": {
+   "good": true,
+   "note": ""
+  },
+  "nature_meadow": {
+   "good": true,
+   "note": ""
+  },
+  "nature_grassland": {
+   "good": true,
+   "note": ""
+  },
+  "nature_forest": {
+   "good": true,
+   "note": ""
+  },
+  "nature_downs": {
+   "good": true,
+   "note": ""
+  },
+  "nature_heights": {
+   "good": true,
+   "note": ""
+  },
+  "nature_night": {
+   "good": true,
+   "note": ""
+  },
+  "nature_rain": {
+   "good": true,
+   "note": ""
+  },
+  "nature_snow": {
+   "good": true,
+   "note": ""
+  },
+  "nature_wind": {
+   "good": true,
+   "note": ""
+  },
+  "nature_ash": {
+   "good": true,
+   "note": ""
+  },
+  "nature_meadow_dark": {
+   "good": true,
+   "note": ""
+  },
+  "nature_grassland_dark": {
+   "good": true,
+   "note": ""
+  },
+  "nature_forest_dark": {
+   "good": true,
+   "note": ""
+  },
+  "nature_downs_dark": {
+   "good": true,
+   "note": ""
+  },
+  "nature_heights_dark": {
+   "good": true,
+   "note": ""
+  },
+  "en_gloamling_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_gloamling_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_husk_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bramble_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_thornboar_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_boghopper_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bonewalker_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shade_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_hollowhound_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_elf_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_goblin_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_wolf_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "en_wolf_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "en_wolf_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "en_wolf_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_wolf_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_wolf_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "en_wolf_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "en_mongoose_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_mongoose_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bat_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bat_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bat_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bat_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_bat_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_ifrit_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_magus_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_shinobi_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_rakshasa_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_yogi_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_skitterling_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inkslime_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_inklet_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_duskmoth_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_duskmoth_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_duskmoth_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_duskmoth_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_duskmoth_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_voidray_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_voidray_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_voidray_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_voidray_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_voidray_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_hurt_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_death_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_death_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "en_nehebkau_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_weave": {
+   "good": true,
+   "note": ""
+  },
+  "tr_charge": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_hop": {
+   "good": true,
+   "note": ""
+  },
+  "tr_land": {
+   "good": true,
+   "note": ""
+  },
+  "tr_split": {
+   "good": true,
+   "note": ""
+  },
+  "tr_revive_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_revive_up": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_phase_out": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_phase_in": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_pack": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_ward": {
+   "good": true,
+   "note": ""
+  },
+  "tr_ward_hit": {
+   "good": true,
+   "note": ""
+  },
+  "tr_dodge": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_brute": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tr_levitate": {
+   "good": true,
+   "note": ""
+  },
+  "tr_slip": {
+   "good": true,
+   "note": ""
+  },
+  "arr_mandala": {
+   "good": true,
+   "note": ""
+  },
+  "arr_sky": {
+   "good": true,
+   "note": ""
+  },
+  "arr_lake": {
+   "good": true,
+   "note": ""
+  },
+  "arr_boss": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_attack_1": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_attack_2": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_attack_3": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_maren_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_maren_flare": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_ward": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_lastlight": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_maren_respawn": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_select": {
+   "good": true,
+   "note": ""
+  },
+  "hero_maren_order": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_corvin_attack_1": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_attack_2": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_attack_3": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_corvin_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_corvin_hail": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_pin": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_longgrass": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_corvin_respawn": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_select": {
+   "good": true,
+   "note": ""
+  },
+  "hero_corvin_order": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_ottilie_attack_1": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_attack_2": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_attack_3": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_ottilie_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_ottilie_emberrain": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_firewall": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_phoenix": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_ottilie_respawn": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_select": {
+   "good": true,
+   "note": ""
+  },
+  "hero_ottilie_order": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_attack_3": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_hurt_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_hurt_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_slam": {
+   "good": true,
+   "note": ""
+  },
+  "hero_gorran_earth": {
+   "good": true,
+   "note": ""
+  },
+  "hero_gorran_mountain": {
+   "good": true,
+   "note": ""
+  },
+  "hero_gorran_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "hero_gorran_respawn": {
+   "good": true,
+   "note": ""
+  },
+  "hero_gorran_select": {
+   "good": true,
+   "note": ""
+  },
+  "hero_gorran_order": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_lion_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_lion_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_lion_roar": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_lion_hurt": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_lion_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_wolf_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "pet_wolf_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "pet_wolf_howl": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_wolf_hurt": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "pet_wolf_down": {
+   "good": true,
+   "note": "",
+   "v": 4
+  },
+  "pet_parrot_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_parrot_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_parrot_call": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_parrot_hurt": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_parrot_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_armadillo_attack_1": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_armadillo_attack_2": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_armadillo_curl": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_armadillo_hurt": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "pet_armadillo_down": {
+   "good": true,
+   "note": "",
+   "v": 3
+  },
+  "tw_keep_release_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_release_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_release_3": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_hit_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_hit_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_hit_3": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_fire_hit": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_poison_hit": {
+   "good": true,
+   "note": ""
+  },
+  "tw_keep_blast_hit": {
+   "good": true,
+   "note": ""
+  },
+  "tw_mortar_whistle": {
+   "good": true,
+   "note": ""
+  },
+  "tw_mortar_impact_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_mortar_impact_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_mortar_impact_3": {
+   "good": true,
+   "note": ""
+  },
+  "tw_mortar_cluster_pop": {
+   "good": true,
+   "note": ""
+  },
+  "tw_slag_hiss": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_chain_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_chain_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_chain_3": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_chain_4": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_chain_5": {
+   "good": true,
+   "note": ""
+  },
+  "tw_spire_discharge": {
+   "good": true,
+   "note": ""
+  },
+  "tw_bigtop_splash_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_bigtop_splash_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_bigtop_wand_land": {
+   "good": true,
+   "note": ""
+  },
+  "tw_firefly_mark_1": {
+   "good": true,
+   "note": ""
+  },
+  "tw_firefly_mark_2": {
+   "good": true,
+   "note": ""
+  },
+  "tw_firefly_expire": {
+   "good": true,
+   "note": ""
+  },
+  "tui_select_keep": {
+   "good": true,
+   "note": ""
+  },
+  "tui_select_mortar": {
+   "good": true,
+   "note": ""
+  },
+  "tui_select_storm": {
+   "good": true,
+   "note": ""
+  },
+  "tui_select_bigtop": {
+   "good": true,
+   "note": ""
+  },
+  "tui_select_firefly": {
+   "good": true,
+   "note": ""
+  },
+  "tui_plot_hover": {
+   "good": true,
+   "note": ""
+  },
+  "tui_menu_open": {
+   "good": true,
+   "note": ""
+  },
+  "tui_menu_close": {
+   "good": true,
+   "note": ""
+  },
+  "tui_option_hover": {
+   "good": true,
+   "note": ""
+  },
+  "tui_cant_afford": {
+   "good": true,
+   "note": ""
+  },
+  "tui_target_cycle": {
+   "good": true,
+   "note": ""
+  },
+  "tui_range_show": {
+   "good": true,
+   "note": ""
+  }
+ }
+}

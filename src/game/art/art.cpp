@@ -43,7 +43,7 @@ static int paintFootprint(Atlas& at, Col col, uint8_t flags = SPR_EMISSIVE) {
 }
 
 bool ArtSet::ensureEnemy(EnemyKind k, int tier) {
-  tier = std::clamp(tier, 0, ENEMY_TIERS - 1);
+  tier = folkKind(k) ? 0 : std::clamp(tier, 0, (int)ENHANCED);   // the crowned wear the enhanced sheet (drawn bigger); the folk have only their own
   if (!atlas || enemies.first[tier][(int)k]) return false;
   enemies.first[tier][(int)k] = pix3::addSheet(*atlas, enemySheet(k, world, pal, sun, tier));
   return true;

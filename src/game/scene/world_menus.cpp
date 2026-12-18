@@ -1,5 +1,6 @@
 // The front end around the world: title screen, world map chrome, level card, settings, pause menu
 // and the loading card, all drawn with the shared UI kit (game/ui/theme.h).
+#include <ctime>
 #include "game/sound.h"
 #include "game/meta/meta.h"
 #include "game/meta/bestiary.h"
@@ -243,7 +244,7 @@ void WorldScene::drawHud() {
   {
     const bool fast = app.timeScale > 1.5f;
     const float by = pui::snap(row + 64), bx = SW - pad - 8.0f * p;
-    if (pui::iconButton({ bx, by }, pui::G_FFWD, fast, uiT)) app.timeScale = app.timeScale > 3 ? 1.0f : app.timeScale > 1.5f ? 4.0f : 2.0f;
+    if (pui::iconButton({ bx, by }, pui::G_FFWD, fast, uiT)) { const float top = gfx.fastMax == 0 ? 2.0f : gfx.fastMax == 1 ? 3.0f : 4.0f; app.timeScale = app.timeScale > 1.5f ? (app.timeScale >= top ? 1.0f : top) : 2.0f; }
     if (fast) pui::label(app.timeScale > 3 ? "4x" : "2x", bx - 12.0f * p, by, 20, ui::GILT, 2);
     if (pui::iconButton({ bx, pui::snap(by + 22.0f * p) }, pui::G_PAUSE, false, uiT)) paused = true;
   }
@@ -436,6 +437,8 @@ void WorldScene::drawUnitDisc(Heroes& hero, Vector2 c, int R, bool pet) {
 // The realm drifts behind. On the left a signpost: four plates nailed to a walnut post (the hovered
 // one slides out and a flame lights beside it); on the right the title.
 void WorldScene::drawHome() {
+  if (static bool devSlots = std::getenv("EW_SLOTS") != nullptr; devSlots) { devSlots = false; slotsOpen = true; slotAsk = std::atoi(std::getenv("EW_SLOTS")) > 1 ? std::atoi(std::getenv("EW_SLOTS")) - 1 : 0; }   // dev: start with the saves open (2/3/4: a delete asked)
+  if (slotsOpen && !settingsOpen) { drawSlots(); return; }
   // The title screen: one centred column. The map drifts behind under a dusk veil, embers rise
   // from a hearth glow below; the logo (where the intro leaves it) above a short list of words:
   // Play large, the rest small. The word under the hand (or chosen with the arrow keys) turns
@@ -487,49 +490,7 @@ void WorldScene::drawHome() {
   ui::text("KEEPERS OF THE HEARTFLAME", tcx - tw / 2, sy, 20, { 232, 214, 182, 230 }, 0);
   pui::rule(tcx, sy, tw);
   // the words
-  if (static bool devSlots = std::getenv("EW_SLOTS") != nullptr; devSlots) { devSlots = false; slotsOpen = true; slotAsk = std::atoi(std::getenv("EW_SLOTS")) > 1 ? std::atoi(std::getenv("EW_SLOTS")) - 1 : 0; }   // dev: start with the slots open (2/3/4: a delete asked)
-  if (slotsOpen && !settingsOpen) {
-    // three save slots as cards side by side: a saved game shows how far it got, with Continue and
-    // Delete (which asks first); an empty one offers a new game
-    const float cw = 300, ch = 270, gap = 36, x0 = std::round(tcx - (3 * cw + 2 * gap) / 2), y0 = std::round(std::max(sy + 70, SH * 0.45f));
-    for (int s = 1; s <= 3; s++) {
-      const Rectangle r = { x0 + (s - 1) * (cw + gap), y0, cw, ch };
-      pui::frame(r);
-      const float cx = r.x + cw / 2;
-      pui::label(TextFormat("SLOT %d", s), cx, r.y + 44, 30, { 240, 226, 200, 245 }, 1);
-      int level = 0, flames = 0, gems = 0;
-      bool saved = false;
-      if (std::FILE* f = std::fopen(slotPath(s), "r")) {
-        saved = true;
-        char line[128]; int a, b;
-        while (std::fgets(line, sizeof line, f)) {
-          if (std::sscanf(line, "unlocked %d", &a) == 1) level = a;
-          else if (std::sscanf(line, "stars %d %d", &a, &b) == 2) flames += b;
-          else if (std::sscanf(line, "gems %d", &a) == 1) gems = a;
-        }
-        std::fclose(f);
-      }
-      const Rectangle b1 = { cx - 110, r.y + ch - 112, 220, 44 }, b2 = { cx - 110, r.y + ch - 60, 220, 40 };
-      if (slotAsk == s) {
-        pui::label("Delete this save?", cx, r.y + 110, 20, { 236, 200, 170, 240 }, 1);
-        pui::label("It cannot be undone.", cx, r.y + 138, 12, { 170, 150, 135, 230 }, 1);
-        if (pui::plateButton(b1, "DELETE", pui::OAK, true, 20)) { std::remove(slotPath(s)); slotAsk = 0; }
-        if (pui::plateButton(b2, "KEEP", pui::OAK, true, 20)) slotAsk = 0;
-      } else if (saved) {
-        pui::label(level > 50 ? "All fifty levels" : TextFormat("Level %d", std::max(1, level)), cx, r.y + 100, 20, { 236, 220, 196, 240 }, 1);
-        pui::flame(cx - 60, r.y + 140, uiT);
-        pui::label(TextFormat("%d", flames), cx - 44, r.y + 140, 20, { 255, 214, 150, 240 });
-        pui::gem(cx + 34, r.y + 140);
-        pui::label(TextFormat("%d", gems), cx + 50, r.y + 140, 20, { 200, 226, 240, 240 });
-        if (pui::plateButton(b1, "CONTINUE", pui::EMBER, true, 20)) openSlot(s, false);
-        if (pui::plateButton(b2, "DELETE", pui::OAK, true, 20)) slotAsk = s;
-      } else {
-        pui::label("Empty", cx, r.y + 120, 20, { 150, 140, 130, 220 }, 1);
-        if (pui::plateButton(b1, "NEW GAME", pui::EMBER, true, 20)) openSlot(s, true);
-      }
-    }
-    if (pui::plateButton({ tcx - 80, y0 + ch + 34, 160, 40 }, "BACK", pui::OAK, true, 20)) { slotsOpen = false; slotAsk = 0; }
-  } else if (!settingsOpen) {
+  if (!settingsOpen) {
     struct Item { const char* label; int size; };
     const Item items[] = { { "PLAY", 50 }, { "SETTINGS", 50 }, { "EXIT", 50 } };   // all large, as Play is; the chosen one grows a step more
     constexpr int N = 3;
@@ -570,6 +531,124 @@ void WorldScene::drawHome() {
       case 2: app.quit = true; break;
       default: break;
     }
+  }
+  ui::text("v" EW_VERSION, SW - 24, SH - 30, 10, ui::DIM, 2);
+  ui::setFace(oldFace);
+}
+
+// ================================================================ the saves
+// Its own screen: a dark hearth room (not the title's map), the sheets' top line (back, the title),
+// and three hearths as tall cards on one grid, every block at the same height on all three:
+// the hearth's name; its emblem (a living flame, or a cold one); where the keeper stands; the road of
+// fifty; flames, gems and heroes in three columns; the actions at the foot.
+void WorldScene::drawSlots() {
+  const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  const int p = pui::P();
+  // the room: a deep warm dark, a hearth glow low in the middle, the corners darker still
+  DrawRectangleGradientV(0, 0, (int)SW, (int)SH, { 26, 19, 16, 255 }, { 12, 9, 9, 255 });
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawCircleGradient((int)(SW / 2), (int)(SH * 1.1f), SH * 0.85f, { 54, 26, 10, 255 }, { 0, 0, 0, 255 });
+  EndBlendMode();
+  for (int i = 0; i < 46; i++) {   // embers drifting up through the room
+    const float h1 = std::fmod(i * 0.6180339f, 1.0f), h2 = std::fmod(i * 0.7548776f, 1.0f), life = SH * (0.5f + 0.5f * h2);
+    const float k = std::fmod(uiT * (14 + 22 * h1) + h2 * life, life), fade = 1 - k / life;
+    const float x = SW * h1 + std::sin(uiT * (0.4f + h2) + i) * 18, y = SH - k;
+    DrawRectangle((int)pui::snap(x), (int)pui::snap(y), p, p, { 255, (unsigned char)(150 + 60 * h2), 90, (unsigned char)(150 * fade * fade) });
+  }
+  const int oldFace = ui::face();
+  ui::setFace(-1);
+  const float topY = pui::snap(SH * 0.075f);
+  if (pui::iconButton({ pui::snap(SW * 0.05f), topY }, pui::G_LEFT, false, uiT)) { slotsOpen = false; slotAsk = 0; sound::play("ui_back", 0.85f); }
+  pui::label("CHOOSE A HEARTH", SW / 2, topY, 30, Fade(ui::GILT, 0.95f), 1);
+  pui::rule(SW / 2, topY - 12, ui::measure("CHOOSE A HEARTH", 30).x, 0.6f);   // (rule draws 12 px under y: its dots on the title's middle)
+  // the grid
+  const float cw = std::round(std::clamp(SW * 0.235f, 320.0f, 400.0f)), ch = std::round(std::clamp(SH * 0.56f, 440.0f, 520.0f));
+  const float gap = std::round(cw * 0.1f), x0 = std::round(SW / 2 - (3 * cw + 2 * gap) / 2);
+  const float y0 = std::round(topY + 40 + (SH - topY - 40 - ch) / 2 - SH * 0.01f);
+  const float pad = 28;
+  const float yHead = 40;   // the head's line; every other block stacks up from the foot with fixed gaps
+  static const char* ROMAN[] = { "I", "II", "III" };
+  static float lift[4] = {};
+  const Vector2 mouse = GetMousePosition();
+  for (int s = 1; s <= 3; s++) {
+    int level = 0, flames = 0, gems = 0, heroes = 1, st[64] = {};
+    bool saved = false;
+    if (std::FILE* f = std::fopen(slotPath(s), "r")) {
+      saved = true;
+      char line[128]; int a, b;
+      while (std::fgets(line, sizeof line, f)) {
+        if (std::sscanf(line, "unlocked %d", &a) == 1) level = a;
+        else if (std::sscanf(line, "stars %d %d", &a, &b) == 2) { flames += b; if (a >= 0 && a < 64) st[a] = b; }
+        else if (std::sscanf(line, "gems %d", &a) == 1) gems = a;
+        else if (std::sscanf(line, "owned %d", &a) == 1 && a > 0) heroes++;
+      }
+      std::fclose(f);
+    }
+    const float bx = x0 + (s - 1) * (cw + gap);
+    const bool over = CheckCollisionPointRec(mouse, { bx, y0, cw, ch }) && !slotAsk;
+    lift[s] += ((over ? 1.0f : 0.0f) - lift[s]) * std::min(1.0f, GetFrameTime() * 10);
+    const Rectangle r = { bx, std::round(y0 - 6 * lift[s]), cw, ch };
+    const float cx = std::round(r.x + cw / 2), inner = cw - 2 * pad;
+    if (lift[s] > 0.02f) {   // under the hand: a warm light round the card
+      BeginBlendMode(BLEND_ADDITIVE);
+      DrawCircleGradient((int)cx, (int)(r.y + ch / 2), ch * 0.62f, { (unsigned char)(40 * lift[s]), (unsigned char)(20 * lift[s]), 6, 255 }, { 0, 0, 0, 255 });
+      EndBlendMode();
+    }
+    pui::frame(r);
+    // a card holds only what matters: the flame, where the keeper stands, how far along the road,
+    // flames and gems, and the action. Everything stacks up from the foot with fixed gaps.
+    const float mainY = std::round(r.y + ch - pad - 36 - 14 - 48);
+    const float sy = mainY - 46;                   // flames and gems (one row)
+    const float by = pui::snap(sy - 44);           // the road's bar
+    const float ny = by - 84;                      // the name (its line +36)
+    const float ey = std::round((r.y + 24 + ny - 22) / 2);
+    // the flame: a living one in a pool of light, or a cold coal
+    BeginBlendMode(BLEND_ADDITIVE);
+    DrawCircleGradient((int)cx, (int)ey, saved ? 70.0f + 4 * std::sin(uiT * 2 + s) : 34.0f, saved ? Color{ 80, 38, 12, 255 } : Color{ 26, 16, 12, 255 }, { 0, 0, 0, 255 });
+    EndBlendMode();
+    DrawEllipse((int)cx, (int)(ey + 9 * p), 9.0f * p, 2.0f * p, { 0, 0, 0, 90 });
+    if (saved) pui::flame(cx, ey, uiT + s, p * 2);
+    else {
+      const float g = 0.5f + 0.5f * std::sin(uiT * 1.4f + s);
+      DrawRectangle((int)(cx - 3 * p), (int)(ey + 2 * p), 6 * p, 3 * p, { 40, 30, 28, 255 });
+      DrawRectangle((int)(cx - p), (int)(ey + 2 * p), 2 * p, p, { (unsigned char)(120 + 100 * g), 50, 30, 255 });
+    }
+    const int at = std::clamp(level, 1, 50);
+    const LevelDesign* d = levelDesign(at);
+    if (saved) {
+      pui::label(level > 50 ? "All fifty won" : (d ? d->name : TextFormat("Level %d", at)), cx, ny, 30, { 244, 228, 200, 245 }, 1);
+      pui::label(level > 50 ? "The Heartflame is safe" : TextFormat("Level %d  -  %s", at, at <= 25 ? "the Light" : "the Dark"), cx, ny + 36, 20, Fade(ui::CREAM, 0.6f), 1);
+      // the road of fifty: gold through the light, violet through the dark, the next one breathing
+      const int won = std::clamp(level - 1, 0, 50);
+      const float bw = inner, bh = (float)(2 * p), half = std::round(bw / 2), lit = bw * won / 50.0f;
+      DrawRectangle((int)(r.x + pad), (int)by, (int)bw, (int)bh, { 46, 36, 32, 255 });
+      DrawRectangle((int)(r.x + pad), (int)by, (int)std::min(lit, half), (int)bh, { 255, 190, 104, 255 });
+      if (lit > half) DrawRectangle((int)(r.x + pad + half), (int)by, (int)(lit - half), (int)bh, { 168, 140, 236, 255 });
+      if (level <= 50) {
+        const float nx = r.x + pad + bw * (won + 0.5f) / 50.0f;
+        DrawRectangle((int)(nx - p / 2), (int)(by - p), p, (int)(bh + 2 * p), { 255, 236, 190, (unsigned char)(140 + 110 * std::sin(uiT * 4)) });
+      }
+      // flames and gems, side by side
+      const float c1 = std::round(r.x + pad + inner * 0.27f), c2 = std::round(r.x + pad + inner * 0.73f);
+      pui::flame(c1 - 26, sy, uiT); pui::label(TextFormat("%d", flames), c1 - 6, sy, 30, { 255, 214, 150, 245 });
+      pui::gem(c2 - 26, sy); pui::label(TextFormat("%d", gems), c2 - 6, sy, 30, { 200, 226, 240, 245 });
+    } else {
+      pui::label("An empty hearth", cx, ny, 30, Fade(ui::CREAM, 0.7f), 1);
+      pui::label("A new journey", cx, ny + 36, 20, Fade(ui::CREAM, 0.4f), 1);
+    }
+    // the action, and under it the small one
+    const Rectangle main = { r.x + pad, mainY, inner, 48 };
+    const Rectangle small = { cx - 80, mainY + 48 + 14, 160, 36 };
+    if (slotAsk == s) {
+      DrawRectangle((int)(r.x + 10), (int)(ny - 34), (int)(cw - 20), (int)(r.y + ch - 10 - (ny - 34)), { 14, 10, 10, 238 });
+      pui::label("Put out this hearth?", cx, ny, 30, { 240, 204, 176, 245 }, 1);
+      pui::label("This cannot be undone", cx, ny + 40, 20, Fade(ui::CREAM, 0.6f), 1);
+      if (pui::plateButton(main, "PUT IT OUT", pui::EMBER, true, 30)) { std::remove(slotPath(s)); slotAsk = 0; }
+      if (pui::plateButton(small, "KEEP", pui::OAK, true, 20)) slotAsk = 0;
+    } else if (saved) {
+      if (pui::plateButton(main, "CONTINUE", pui::EMBER, true, 30)) openSlot(s, false);
+      if (pui::plateButton(small, "DELETE", pui::OAK, true, 20)) slotAsk = s;
+    } else if (pui::plateButton(main, "NEW GAME", pui::EMBER, true, 30)) openSlot(s, true);
   }
   ui::text("v" EW_VERSION, SW - 24, SH - 30, 10, ui::DIM, 2);
   ui::setFace(oldFace);
@@ -717,72 +796,61 @@ void WorldScene::drawLoading() {
   loadingShown = true;
 }
 
-// The staged reveal's dressing (see Analysis/LoadingReveal.md): seven stages, each LOAD_STAGE_T
-// seconds — camera, plain, grass, path, terrain, environment, UI. Stages 2-3 draw onto the plain
-// (grass speckles grow, the road draws itself); terrain lifts a veil off the real painted ground;
-// environment and UI submit in their own stages. Screen-space, gone when pendingLevel clears.
+// The live build's dressing: the level itself assembles behind this (world_view.h RV_*). While the land
+// is still being painted the screen rests dark under the card; then the land unveils in a soft ring
+// spreading from the Heartflame, embers run the roads drawing them in, and the card names each layer
+// as it comes. Any click skips to the end.
 void WorldScene::drawLoadReveal() {
-  loadingShown = true;   // frame()'s build gate waits for a loading screen to have shown (drawLoading did this)
+  loadingShown = true;   // frame()'s build gate waits for a loading screen to have shown
   const int SW = GetScreenWidth(), SH = GetScreenHeight();
-  const int st = loadStageI;
-  const float sf = std::clamp(loadStageT / LOAD_STAGE_T, 0.0f, 1.0f);   // fraction through this stage
-  if (st < 4) {   // camera / plain / grass / path, over the painting ground
-    static const Color PLAIN[5] = { { 122, 170, 94, 245 }, { 150, 162, 98, 245 }, { 96, 140, 86, 245 }, { 152, 160, 104, 245 }, { 128, 134, 108, 245 } };
-    const Color plain = world == World::Dark ? Color{ 76, 68, 100, 245 } : PLAIN[(int)map.biome % 5];
-    DrawRectangle(0, 0, SW, SH, plain);
-    const float gn = st < 2 ? 0.0f : st == 2 ? sf : 1.0f;   // grass speckles (world-seeded), grown across their stage
-    const int n = (int)(gn * 800);
-    for (int i = 0; i < n; i++) {
-      uint32_t h = (uint32_t)(i + 1) * 2654435761u; h ^= h >> 13; h *= 2246822519u; h ^= h >> 15;
-      Vector2 w = { (h % 10000) / 10000.0f * map.W, ((h >> 10) % 10000) / 10000.0f * map.H };
-      const Vector2 s = GetWorldToScreen2D(w, cam);
-      if (s.x < -4 || s.y < -4 || s.x > SW + 4 || s.y > SH + 4) continue;
-      const Color c = (h & 1) ? Color{ 88, 138, 70, 200 } : Color{ 168, 196, 116, 200 };
-      DrawRectangle((int)s.x, (int)s.y, 3, 3, c);
+  const float rv = revealT, t = (float)GetTime();
+  const Color night = world == World::Dark ? Color{ 8, 6, 14, 255 } : Color{ 14, 11, 10, 255 };
+  if (rv < 0) DrawRectangle(0, 0, SW, SH, night);
+  else if (rv < RV_PATH) {   // the land unveils from the Heartflame outward, a soft warm edge
+    const Vector2 c = GetWorldToScreen2D(map.heart, cam);
+    const float diag = std::sqrt((float)SW * SW + (float)SH * SH) * 1.25f, k = rv / RV_PATH, R = diag * k * k * (3 - 2 * k), soft = 140;
+    for (int i = 0; i < 14; i++) {   // the feathered edge: rings growing darker outward
+      const float r0 = R + soft * i / 14.0f, r1 = R + soft * (i + 1) / 14.0f, a = (i + 1) / 14.0f;
+      DrawRing(c, r0, r1, 0, 360, 96, { night.r, night.g, night.b, (unsigned char)(255 * a * a) });
+      if (i == 1) DrawRing(c, r0, r1, 0, 360, 96, { 255, 190, 110, (unsigned char)(70 * (1 - k)) });   // a glow on the edge
     }
-    const float rf = st < 3 ? 0.0f : sf;   // path: the road draws itself across its stage
-    const auto& road = map.roadLine;
-    if (rf > 0 && road.size() > 1) {
-      const int upto = std::max(2, (int)(road.size() * rf));
-      const float lw = std::max(4.0f, 13.0f * cam.zoom);
-      for (int pass = 0; pass < 2; pass++) {
-        const Color c = pass == 0 ? Color{ 150, 122, 84, 235 } : Color{ 202, 176, 128, 235 };
-        const float wdt = pass == 0 ? lw + 4 : lw;
-        for (int i = 1; i < upto; i++) {
-          const Vector2 a = GetWorldToScreen2D(road[i - 1], cam), b = GetWorldToScreen2D(road[i], cam);
-          DrawLineEx(a, b, wdt, c);
-          DrawCircle((int)b.x, (int)b.y, wdt * 0.5f, c);
-        }
-      }
-    }
-  } else if (st == 4) {   // terrain: veil lifts off the painted ground across the stage
-    DrawRectangle(0, 0, SW, SH, { 10, 8, 14, (unsigned char)(190 * (1.0f - sf)) });
+    DrawRing(c, R + soft, R + soft + diag * 2, 0, 360, 96, night);
   }
-  // the card: rides the bottom, fading out through the UI stage (the last one)
-  const float fade = st < 6 ? 1.0f : 1.0f - sf;
+  for (const Vector2 hw : revealHeads) {   // the embers drawing the roads
+    const Vector2 h = GetWorldToScreen2D(hw, cam);
+    const float z = std::max(1.0f, cam.zoom), pulse = 0.85f + 0.15f * std::sin(t * 22 + hw.x);
+    DrawCircleGradient((int)h.x, (int)h.y, 26 * z * pulse, { 255, 170, 80, 90 }, { 255, 120, 40, 0 });
+    DrawCircleGradient((int)h.x, (int)h.y, 9 * z, { 255, 240, 200, 255 }, { 255, 170, 80, 0 });
+    for (int k = 0; k < 6; k++) {   // sparks thrown up behind it
+      const float ph = std::fmod(t * 2.6f + k * 0.37f + hw.y * 0.01f, 1.0f);
+      const float sx = h.x + std::sin(k * 2.1f + t * 3) * 14 * z * ph, sy = h.y - ph * 34 * z;
+      DrawRectangle((int)sx, (int)sy, (int)std::max(2.0f, z * 1.5f), (int)std::max(2.0f, z * 1.5f), { 255, (unsigned char)(200 - 80 * ph), 110, (unsigned char)(230 * (1 - ph)) });
+    }
+  }
+  // the card: small, at the bottom; it names each layer as it comes and fades as the interface arrives
+  const float fade = rv < RV_UI ? 1.0f : std::clamp(1.0f - (rv - RV_UI) / (RV_END - RV_UI), 0.0f, 1.0f);
   if (fade <= 0) return;
-  const float overall = (st + sf) / 7.0f;
-  static const char* STAGE[] = { "Finding the camera", "Laying the plain", "Growing the grass", "Laying the path",
-                                 "Raising the terrain", "Filling the woods", "Lighting the lamps" };
-  const int si = st;
-  const float cw = 460, ch = 86, cx = std::round(SW / 2.0f - cw / 2), cy = std::round(SH - ch - 22);
-  const unsigned char A = (unsigned char)(235 * fade);
-  DrawRectangleRounded({ cx + 2, cy + 3, cw, ch }, 0.25f, 8, { 0, 0, 0, (unsigned char)(110 * fade) });
-  DrawRectangleRounded({ cx, cy, cw, ch }, 0.25f, 8, { 22, 17, 12, A });
-  DrawRectangleRoundedLinesEx({ cx, cy, cw, ch }, 0.25f, 8, 1.5f, { 176, 132, 60, A });
+  const char* what = rv < 0 ? "Painting the land" : rv < RV_PATH ? "The land" : rv < RV_GRASS ? "The road" : rv < RV_TREES ? "The grass"
+                   : rv < RV_THINGS ? "The trees" : rv < RV_LIGHT ? "Stones and steadings" : "The Heartflame";
+  const float overall = rv < 0 ? 0.04f * std::fmod(t, 1.0f) : std::clamp(rv / RV_END, 0.0f, 1.0f);
+  const float cw = 420, ch = 78, cx = std::round(SW / 2.0f - cw / 2), cy = std::round(SH - ch - 22);
+  const unsigned char A = (unsigned char)(215 * fade);
+  DrawRectangleRounded({ cx + 2, cy + 3, cw, ch }, 0.3f, 8, { 0, 0, 0, (unsigned char)(90 * fade) });
+  DrawRectangleRounded({ cx, cy, cw, ch }, 0.3f, 8, { 22, 17, 12, A });
+  DrawRectangleRoundedLinesEx({ cx, cy, cw, ch }, 0.3f, 8, 1.2f, { 176, 132, 60, (unsigned char)(160 * fade) });
   const int oldFace = ui::face(); ui::setFace(-1);
   const LevelDesign* d = pendingLevel >= 1 ? levelDesign(pendingLevel) : nullptr;
-  const char* title = pendingLevel < 0 ? "SANDBOX" : d ? TextFormat("LEVEL %d — %s", pendingLevel, d->name) : TextFormat("LEVEL %d", pendingLevel);
-  ui::text(title, SW / 2.0f, cy + 12, 20, Fade(ui::GILT, fade), 1, true);
-  ui::text(STAGE[si], SW / 2.0f, cy + 38, 14, Fade(ui::CREAM, fade), 1, true);
+  const char* title = pendingLevel < 0 ? "SANDBOX" : d ? TextFormat("LEVEL %d   %s", pendingLevel, d->name) : TextFormat("LEVEL %d", pendingLevel);
+  ui::text(title, SW / 2.0f, cy + 10, 20, Fade(ui::GILT, fade), 1, true);
+  ui::text(what, SW / 2.0f, cy + 36, 14, Fade(ui::CREAM, fade), 1, true);
   ui::setFace(oldFace);
-  const int N = 12;   // coals, as on the hearth screen
-  const float cs = 8, gap = 6, rowW = N * cs + (N - 1) * gap, rx = std::round(SW / 2.0f - rowW / 2), ry = cy + ch - 16;
+  const int N = 12;
+  const float cs = 7, gap = 6, rowW = N * cs + (N - 1) * gap, rx = std::round(SW / 2.0f - rowW / 2), ry = cy + ch - 14;
   for (int i = 0; i < N; i++) {
     const float lit = std::clamp(overall * N - i, 0.0f, 1.0f) * fade;
-    const Color c = { (unsigned char)(46 + 209 * lit), (unsigned char)(34 + 134 * lit), (unsigned char)(30 + 50 * lit), A };
-    DrawRectangle((int)(rx + i * (cs + gap)), (int)ry, (int)cs, (int)cs, c);
+    DrawRectangle((int)(rx + i * (cs + gap)), (int)ry, (int)cs, (int)cs, { (unsigned char)(46 + 209 * lit), (unsigned char)(34 + 134 * lit), (unsigned char)(30 + 50 * lit), A });
   }
+  if (rv >= 0 && rv < RV_UI) ui::text("click to skip", SW / 2.0f, cy - 18, 12, Fade(ui::DIM, 0.6f * fade), 1, true);
 }
 
 // The pause menu: the level stops, the scene behind blurs, and four shields stand under the word

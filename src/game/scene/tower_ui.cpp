@@ -10,6 +10,7 @@
 #include "game/ui/notify.h"
 #include "game/ui/icons.h"
 #include "game/ui/font.h"
+#include "game/sound.h"
 #include <string>
 #include <vector>
 #include "rlgl.h"
@@ -91,6 +92,9 @@ void WorldScene::towerInput() {
   hoverSite = uiHot || ui::mouseConsumed() ? -1 : siteAt(mouseW);
   hoverTower = -1;
   if (selTower >= (int)towers.list.size()) selTower = -1;
+  { static int was = -1;   // the cursor finds a free plot
+    if (hoverSite >= 0 && hoverSite != was && menuSite < 0 && towers.onSite(hoverSite) < 0) sound::play("tui_plot_hover", 0.5f, 0, 1, 0.08f);
+    was = hoverSite; }
   if (ui::mouseConsumed() || uiHot) return;
   for (int i = (int)towers.list.size() - 1; i >= 0; i--)   // whole tower, not just its base plot
     if (towerHit(towers.list[i], art.towers, R.atlas, mouseW)) { hoverTower = i; break; }
@@ -103,7 +107,7 @@ void WorldScene::towerInput() {
   for (int u = 0; u < 2; u++) {
     Heroes& h = *units[u];
     if (!h.active || h.down()) continue;
-    if (IsKeyPressed(u ? KEY_J : KEY_H)) { const bool was = h.selected; none(); h.selected = !was; }
+    if (IsKeyPressed(u ? KEY_J : KEY_H)) { const bool was = h.selected; none(); h.selected = !was; if (!was) h.sfx("select", 1, 0.7f); }
   }
   if (hero.petReady() && IsKeyPressed(KEY_K)) { const bool was = hero.pet.selected; none(); hero.pet.selected = !was; }
   if (hero.pet.selected) {
@@ -119,14 +123,14 @@ void WorldScene::towerInput() {
     if (!h.active || h.down()) continue;
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && h.selected) {
       h.selected = false; menuSite = selTower = -1;
-      if (!h.hit(mouseW) && mouseW.x > 0 && mouseW.y > 0 && mouseW.x < map.W && mouseW.y < map.H) h.order(mouseW);
+      if (!h.hit(mouseW) && mouseW.x > 0 && mouseW.y > 0 && mouseW.x < map.W && mouseW.y < map.H) { h.order(mouseW); h.sfx("order", 1, 0.75f); }
       return;
     }
     if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) && h.selected) { h.selected = false; return; }
   }
   for (int u = 0; u < 2; u++) {
     Heroes& h = *units[u];
-    if (h.active && !h.down() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && h.hit(mouseW)) { none(); h.selected = true; return; }
+    if (h.active && !h.down() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && h.hit(mouseW)) { none(); h.selected = true; h.sfx("select", 1, 0.7f); return; }
   }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hero.petHit(mouseW)) { none(); hero.pet.selected = true; return; }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hoverTower >= 0) { none(); selTower = hoverTower; return; }
@@ -271,6 +275,9 @@ int WorldScene::drawBuildWheel(Vector2 c) {
     if (ap[i] >= 1 && Vector2Distance(m, at[i]) <= CR) hov = i;
   }
   if (Vector2Distance(m, c) < RAD + CR) ui::markConsumed();   // clicks over the fan never reach the map
+  { static int was = -1;   // pointing at a card: a tick, and the reach drawn round the plot
+    if (hov >= 0 && hov != was) { sound::play("tui_option_hover", 0.55f, 0, 1, 0.05f); if (was < 0) sound::play("tui_range_show", 0.45f, 0, 1, 0.3f); }
+    was = hov; }
   if (hov >= 0) {
     Tower probe; probe.type = wheelType[hov]; probe.level = 1;
     rangeRing(map.sites[menuSite], towerRange(probe), cam, afford(hov) ? Color{ 255, 226, 160, 220 } : Color{ 220, 130, 110, 200 });
@@ -346,6 +353,17 @@ int WorldScene::drawBuildWheel(Vector2 c) {
 }
 
 void WorldScene::drawTowerUi() {
+  {   // the build wheel opening and closing; a tower selected (its own signature; not the one just raised)
+    static int wasSite = -1, wasSel = -1; static size_t wasCount = 0;
+    if (menuSite >= 0 && wasSite < 0) sound::play("tui_menu_open", 0.7f, 0, 1, 0.1f);
+    else if (menuSite < 0 && wasSite >= 0 && towers.list.size() == wasCount) sound::play("tui_menu_close", 0.6f, 0, 1, 0.1f);
+    if (selTower >= 0 && selTower != wasSel && selTower < (int)towers.list.size() && towers.list.size() == wasCount) {
+      static const char* SIG[] = { "tui_select_keep", "tui_select_mortar", "tui_select_storm", "tui_select_bigtop", "tui_select_firefly" };
+      const int ty = towers.list[selTower].type;
+      if (ty >= 0 && ty < 5) sound::play(SIG[ty], 0.7f, 0, 1, 0.1f);
+    }
+    wasSite = menuSite; wasSel = selTower; wasCount = towers.list.size();
+  }
   static bool testPicked = false;   // test (--select / --buildmenu): once the camera is placed, the tower or plot nearest the middle
   if (!testPicked && (startSelect || startBuildMenu) && (selTower >= 0 || menuSite >= 0)) {
     testPicked = true;
@@ -413,6 +431,7 @@ void WorldScene::drawTowerUi() {
         else notify::push(notify::TowerBuilt, TextFormat("Arrow Keep %s", roman(t.level)), TextFormat("%d archers on the walls", t.level), "tower");
       }
       if (!infiniteCoins && appear(0) > 0.9f) ui::tag({ p.x, p.y + T + 4 }, TextFormat("%d", cost), afford ? ui::GILT : Color{ 220, 120, 100, 255 });
+      if (!afford && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && Vector2Distance(GetMousePosition(), p) < T) sound::play("tui_cant_afford", 0.75f, 0, 1, 0.2f);
     } else if (t.spec == 0) {
       static const ui::Icon IC[4] = { ui::I_UPGRADE, ui::I_FIRE, ui::I_POISON, ui::I_BURST };
       static const ui::Icon MIC[3] = { ui::I_UPGRADE, ui::I_BURST, ui::I_FIRE };   // Cluster Shell, Slag Pit
@@ -426,13 +445,14 @@ void WorldScene::drawTowerUi() {
           notify::push(notify::TowerBuilt, towerSpecName(t.type, s), towerSpecBlurb(t.type, s), "tower");
         }
         if (!infiniteCoins && appear(s - 1) > 0.9f) ui::tag({ p.x, p.y + T + 4 }, TextFormat("%d", cost), afford ? ui::GILT : Color{ 220, 120, 100, 255 });
+        if (!afford && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && Vector2Distance(GetMousePosition(), p) < T) sound::play("tui_cant_afford", 0.75f, 0, 1, 0.2f);
       }
     }
     // targeting (left): cycles First -> Strong -> Near
     {
       static const ui::Icon TI[3] = { ui::I_FIRST, ui::I_STRONG, ui::I_NEAR };
       Vector2 p = at(c, (t.level == 3 && t.spec == 0) ? 192 : 158);
-      if (ui::token(p, T - 4, TI[(int)t.targeting], { 236, 226, 206, 255 }, false, true, nullptr, TextFormat("Target: %s", targetingName((int)t.targeting)), false, appear(3))) t.targeting = (Targeting)(((int)t.targeting + 1) % 3);
+      if (ui::token(p, T - 4, TI[(int)t.targeting], { 236, 226, 206, 255 }, false, true, nullptr, TextFormat("Target: %s", targetingName((int)t.targeting)), false, appear(3))) { t.targeting = (Targeting)(((int)t.targeting + 1) % 3); sound::play("tui_target_cycle", 0.7f); }
     }
     // sell (right)
     {

@@ -20,7 +20,7 @@ struct Fluid {
   float stain;        // seconds a ground stain lasts (0: none)
 };
 
-/** What struck a foe: each kind looks different on impact (docs/PLAN_HEROES_AND_HITS.md, 1a). */
+/** What struck a foe: each kind looks different on impact (docs/archive/PLAN_HEROES_AND_HITS_2026-12-18.md, 1a). */
 enum class Hit : uint8_t {
   Pierce,   // arrows: a thin spurt along the shot (the arrow is gone the moment it strikes)
   Slash,    // blades: a pale streak across the body, a wide fan of drops

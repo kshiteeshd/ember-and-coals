@@ -20,7 +20,7 @@ constexpr float WK = 44.0f / 64.0f;   // ground depth squash (TH / TW)
 float wrapPi(float a) { while (a > PIF) a -= TAU; while (a < -PIF) a += TAU; return a; }
 float yawOf(Vector2 v) { return std::atan2(v.x, v.y * (64.0f / 44.0f)); }   // 0 = toward the camera (sheet direction 0)
 int dirOfYaw(float yaw) { return ((int)std::lround(yaw / (TAU / 16)) % 16 + 16) % 16; }
-float panOf(float wx) { return std::clamp((wx - 1000.0f) / 1400.0f, -0.6f, 0.6f); }   // world x -> stereo pan
+using sound::panOf;
 } // namespace
 
 // ---------------------------------------------------------------- numbers
@@ -205,6 +205,7 @@ void Towers::updateBigTop(int ti, float dt, Enemies& E, Particles& fx) {
           const float back = foes[i].s * (S.backMin + (S.backMax - S.backMin) * pipHash(E.now(), ti));
           E.sendBack(i, back);
           sound::play("pip_wand", 0.85f, panOf(t.pos.x), 1, 0.15f, "pip");
+          sound::playDelayed("tw_bigtop_wand_land", 0.3f, 0.7f);   // and it lands, back down the road
           fx.flare(was, E.bodyZ(i), 4, 12); fx.dustRing(was, 16, true);                  // gone in a twist of sparkles
           fx.flare(foes[i].pos, E.bodyZ(i), 4, 10); fx.dustRing(foes[i].pos, 20, true);   // and out of a puff behind
           t.fired = true;
@@ -315,12 +316,13 @@ void Towers::updateFireflies(float dt, Enemies& E) {
     case 1: {   // flying to its foe
       if (i < 0 || !foes[i].targetable() || groundDist(foes[i].pos, t.pos) > S.range * 1.5f) { f.state = 3; f.target = 0; break; }
       if (flyTo({ foes[i].pos.x, foes[i].pos.y, E.bodyZ(i) + 6 }) < 8) { f.state = 2; f.t = S.markT; E.light(i, S.markT, S.bonus);
-        /* hit/contact sound removed */ }
+        sound::playVarEx("tw_firefly_mark", 2, 0.55f, panOf(foes[i].pos.x), 1, 0.1f, "firefly_mark"); }
       break;
     }
     case 2: {   // sitting on it, glowing: it is lit
       if (i < 0 || !foes[i].targetable() || (f.t -= dt) <= 0) { f.state = 3; f.target = 0;
-        break; }   // (enemy-linked expire sound removed)
+        if (f.t <= 0) sound::play("tw_firefly_expire", 0.45f, panOf(f.p.x), 1, 0.2f);   // the mark ran its course (not when its foe fell)
+        break; }
       f.p = { foes[i].pos.x + std::sin(now * 3 + f.seed) * 3, foes[i].pos.y, E.bodyZ(i) + 6 + std::sin(now * 4.7f + f.seed) * 2 };
       f.v = {};
       break;
@@ -352,7 +354,7 @@ void Towers::updateLobs(float dt, Enemies& E, Particles& fx) {
       E.src = TW_BIGTOP; const bool killed = E.damage(i, l.S.damage + scald, l.to, 0, Hit::Blunt);
       if (killed && l.tower >= 0 && l.tower < (int)list.size()) list[l.tower].kills++;
     }
-    // (hit sound removed — no sound on enemy impact)
+    sound::playVarEx("tw_bigtop_splash", 2, 0.65f, panOf(l.to.x), 1, 0.08f, "bigtop_splash");
     const Fluid f = l.slime ? slimeFluid() : waterFluid();
     fx.gush(l.to, 2, f, l.slime ? 1.7f : 2.0f);
     fx.dustRing(l.to, l.S.splash * 0.7f, false);
@@ -400,7 +402,8 @@ void Towers::updateStorm(int ti, float dt, Enemies& E, Particles& fx) {
     struck.push_back(e.id);
     E.sink = &t.dealt;
     E.src = TW_STORM; const bool killed = E.damage(cur, dmg, from, S.pierce, Hit::Shock);
-    // (spire hit sound removed — no sound on enemy impact)
+    { static const char* CH[] = { "tw_spire_chain_1", "tw_spire_chain_2", "tw_spire_chain_3", "tw_spire_chain_4", "tw_spire_chain_5" };   // rising, one note a foe
+      if (j == 0) sound::play(CH[0], 0.7f, panOf(e.pos.x), 1, 0.06f, "spire_chain"); else if (j < 5) sound::playDelayed(CH[j], 0.045f * j, 0.6f); }
     if (S.staticSlow && !killed) E.slowDown(cur, 0.2f, 1.0f);
     if (killed) t.kills++;
     fx.zap(e.pos, E.bodyZ(cur));
@@ -415,6 +418,7 @@ void Towers::updateStorm(int ti, float dt, Enemies& E, Particles& fx) {
     }
     cur = next; dmg *= S.falloff;
   }
+  if (b.charged) sound::play("tw_spire_discharge", 0.8f, panOf(t.pos.x), 1, 0.2f);   // the stored charge let go
   bolts.push_back(b);
   t.gunCd = S.reload * (0.95f + 0.1f * std::fmod(ti * 0.37f + E.now(), 1.0f));
   t.fired = true;
@@ -433,7 +437,8 @@ void Towers::muzzleOf(const Tower& t, int barrel, Vector2& ground, float& z) con
 }
 
 void Towers::burst(Vector2 at, float damage, float radius, int tower, Enemies& E, Particles& fx, float scale) {
-  // (mortar impact/hit sound removed — no sound on enemy impact)
+  if (scale >= 1) sound::playVarEx("tw_mortar_impact", 3, 0.8f, panOf(at.x), 1, 0.1f, "mortar_impact");   // a shell lands
+  else sound::play("tw_mortar_cluster_pop", 0.6f, panOf(at.x), 1, 0.15f);   // the bomblets (one pop for the scatter)
   fx.coalBurst(at, radius, scale);                             // flash, coal chunks, sparks, soot, scorch
   for (int k = (int)E.all().size() - 1; k >= 0; k--) {
     const Enemy& e = E.all()[k];
@@ -486,6 +491,7 @@ void Towers::updateMortar(int ti, float dt, Enemies& E, Particles& fx) {
     c.route = e.route; c.s = e.s + enemyDef(e.kind).speed * (1 - e.slow) * (c.T + k * 0.18f);
     c.cluster = S.cluster; c.slag = S.slag; c.spin = (float)(ti * 7 + k);
     sound::playVar("mortar_fire", 2, 0.95f, panOf(mz.x), 0.08f);
+    if (c.T > 1.35f && k == 0) sound::playDelayed("tw_mortar_whistle", c.T - 1.1f, 0.45f);   // a long lob whistles down
     coals.push_back(c);
     fx.muzzle(mz, mzz);
   }
@@ -778,7 +784,7 @@ void Towers::update(float dt, Enemies& E, Particles& fx) {
           T = std::max(0.12f, groundDist(hand, to) / S.arrowSpeed);
           Arrow w; w.from = hand; w.to = to; w.z0 = hz + 22; w.z1 = E.bodyZ(best); w.arc = std::min(60.0f, groundDist(hand, to) * 0.16f);
           w.T = T; w.target = foes[best].id; w.damage = S.damage; w.splash = S.splash; w.pierce = S.pierce; w.spec = t.spec; w.tower = ti;
-          // (arrow release sound removed: its swoosh tail overlapped every hit — 0.12-0.37s flight vs 0.45s swoosh)
+          sound::playVarEx("tw_keep_release", 3, 0.4f, panOf(hand.x), 1, 0.09f, "keep_release");   // soft: the hit is what you hear
           arrows.push_back(w); t.fired = true;
           ar.drawT = -1; ar.loosedT = 0; ar.cd = S.reload * (0.92f + 0.16f * std::fmod(ti * 0.37f + a * 0.61f + E.now(), 1.0f));
         }
@@ -798,6 +804,7 @@ void Towers::update(float dt, Enemies& E, Particles& fx) {
     const bool hit = i >= 0 && groundDist(E.all()[i].pos, w.to) < enemyDef(E.all()[i].kind).radius + (enemyDef(E.all()[i].kind).trait == Trait::Weave ? 8 : 22);   // weavers slip arrows aimed where they were going
     if (w.splash > 0) {   // blast: everything near the impact point
       fx.flare(w.to, w.z1, 3, w.splash);
+      sound::play("tw_keep_blast_hit", 0.75f, panOf(w.to.x), 1, 0.08f);
       for (int k = (int)E.all().size() - 1; k >= 0; k--) {
         float d = groundDist(E.all()[k].pos, w.to);
         if (d < w.splash + enemyDef(E.all()[k].kind).radius) {
@@ -808,6 +815,10 @@ void Towers::update(float dt, Enemies& E, Particles& fx) {
       }
     } else if (hit) {
       if (w.tower >= 0 && w.tower < (int)list.size()) E.sink = &list[w.tower].dealt;
+      if (w.spec == 1) sound::play("tw_keep_fire_hit", 0.6f, panOf(w.to.x), 1, 0.07f, "keep_hit");
+      else if (w.spec == 2) sound::play("tw_keep_poison_hit", 0.6f, panOf(w.to.x), 1, 0.07f, "keep_hit");
+      else if (enemyDef(E.all()[i].kind).armor >= 0.3f) sound::play("tw_keep_hit_3", 0.55f, panOf(w.to.x), 1, 0.07f, "keep_hit");   // it rings off armour
+      else sound::playVarEx("tw_keep_hit", 2, 0.55f, panOf(w.to.x), 1, 0.07f, "keep_hit");
       E.src = TW_KEEP; bool killed = E.damage(i, w.damage, w.from, w.pierce, w.spec == 1 ? Hit::Fire : Hit::Pierce);
       if (w.spec == 1) { E.burn(i, 9, 3); fx.flare(E.all()[i].pos, E.bodyZ(i), 1, 8); }
       if (w.spec == 2) { E.poison(i, 7, 3, 0.33f); fx.flare(E.all()[i].pos, E.bodyZ(i), 2, 8); }
@@ -831,7 +842,8 @@ void Towers::update(float dt, Enemies& E, Particles& fx) {
   for (auto& b : bolts) b.life += dt;
   bolts.erase(std::remove_if(bolts.begin(), bolts.end(), [](const Bolt& b) { return b.life >= b.max; }), bolts.end());
   {   // loop channels follow the field state every tick
-    // (slag_hiss / pip_slow_drone loops removed — sounds tied to enemy state)
+    bool slag = false; for (auto& f : fires) if (f.slag && f.life > 0) slag = true;
+    sound::loopSet("tw_slag_hiss", slag ? 0.6f : 0.0f);   // a slag pool hisses while it lies
     float charge = 0;
     for (auto& t : list) if (t.type == TW_STORM && t.build >= 1)
       charge = std::max(charge, std::clamp(t.idle / stormStats(t.level, t.spec).chargeTime, 0.0f, 1.0f));

@@ -8,7 +8,7 @@
 //   build 30            seconds to build before wave 1 (the player may call it sooner)
 //   breather 16         seconds between a wave clearing and the next
 //
-// Enemies and spacing follow docs/ENEMIES.md and docs/WAVES.md.
+// Enemies and spacing follow docs/BALANCE.md and docs/CAMPAIGN.md.
 //   wave "Name"         a new wave; optional: breather 20 (after this wave)
 //     group gloamling 6 entry 0             a pack: kind, count, which entrance; spaced by the kind's
 //                                           class (WAVES.md section 2) unless it says:
@@ -102,7 +102,7 @@ bool loadWaveFile(const std::string& path, LevelPlan& p) {
         if (opt == "gap") s >> pk.gap;
         else if (opt == "space") s >> space;
         else if (opt == "from") { std::string v; s >> v; pk.from = v == "lake" ? ARRIVE_LAKE : v == "sky" ? ARRIVE_SKY : ARRIVE_ROAD; if (v != "lake" && v != "sky" && v != "road") std::fprintf(stderr, "%s:%d: unknown arrival '%s' (road, lake, sky)\n", path.c_str(), ln, v.c_str()); }
-        else if (opt == "enhanced" || opt == "base") pk.tier = tierFromName(opt);
+        else if (opt == "enhanced" || opt == "base" || opt == "special") pk.tier = tierFromName(opt);
         else if (opt == "entry") { std::string v; s >> v; pk.entry = v == "alt" ? -1 : std::atoi(v.c_str()); }
         else if (opt == "with") { std::string k2; s >> k2 >> withN; if (!kindFromKey(k2, withKind)) { std::fprintf(stderr, "%s:%d: unknown enemy '%s'\n", path.c_str(), ln, k2.c_str()); withN = 0; }
           std::streampos at = s.tellg(); std::string t2; if (s >> t2 && t2 == "enhanced") withTier = ENHANCED; else { s.clear(); s.seekg(at); } }
@@ -112,6 +112,7 @@ bool loadWaveFile(const std::string& path, LevelPlan& p) {
         if (!folkVariant(pk.kind)) pk.kind = (EnemyKind)((int)pk.kind + 1);
         pk.tier = BASE;
       }
+      if (pk.tier == SPECIAL && folkKind(pk.kind) && !folkVariant(pk.kind)) pk.kind = (EnemyKind)((int)pk.kind + 1);   // the crowned folk: their variant, crowned
       if (space > 0) pk.gap = space / (enemyDef(pk.kind).speed * tierDef(pk.tier).speed);
       prevKind = pk.kind; prevTier = pk.tier;
       if (withN > 0 && pk.count > 0) {   // the strong ones among the pack: the pack in withN+1 parts, one of them in each gap

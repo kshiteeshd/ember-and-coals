@@ -291,7 +291,37 @@ void Renderer::scenePass(bool normalPass) {
     rlSetTexture(0);
     rlDrawRenderBatchActive();
     }
-    if (groundLayer->grass) {
+    if (g.id && !groundLayer->hidden.empty() && groundLayer->bare.id && groundLayer->bareN.id) {   // the load reveal: bare land over the road still to come
+      rlDisableDepthTest();
+      rlSetTexture(normalPass ? groundLayer->bareN.id : groundLayer->bare.id);
+      rlBegin(RL_QUADS);
+      const float K = 44.0f / 64.0f, H0 = groundLayer->hideHalf, H1 = H0 + 9;
+      for (auto& line : groundLayer->hidden)
+        for (size_t i = 1; i < line.size(); i++) {
+          const Vector2 a = line[i - 1], b = line[i];
+          float dx = b.x - a.x, dy = (b.y - a.y) / K; const float l = std::sqrt(dx * dx + dy * dy); if (l < 1e-3f) continue;
+          const float nx = -dy / l, ny = dx / l * K;   // across the road, back in world space
+          auto V = [&](Vector2 p, float off, unsigned char al) {
+            const Vector2 q = { p.x + nx * off, p.y + ny * off };
+            rlColor4ub(255, 255, 255, al);
+            rlTexCoord2f((q.x - r.x) / r.width, (q.y - r.y) / r.height); rlVertex3f(q.x, q.y, zAtY(q.y));
+          };
+          const float bands[4] = { -H1, -H0, H0, H1 };
+          for (int k = 0; k < 3; k++) {
+            if (normalPass && k != 1) continue;   // the normals: the core only (no blending there)
+            const unsigned char a0 = k == 0 ? 0 : 255, a1 = k == 2 ? 0 : 255;
+            // extend each piece a little along the road so the joints overlap
+            const float ux = dx / l * 3, uy = dy / l * K * 3;
+            const Vector2 a2 = { a.x - ux, a.y - uy }, b2 = { b.x + ux, b.y + uy };
+            V(a2, bands[k], a0); V(a2, bands[k + 1], a1); V(b2, bands[k + 1], a1); V(b2, bands[k], a0);
+          }
+        }
+      rlEnd();
+      rlSetTexture(0);
+      rlDrawRenderBatchActive();
+      rlEnableDepthTest();
+    }
+    if (groundLayer->grass && groundLayer->reedsOn) {
       float d0 = Y_FAR * depthPerY + depthBias, dr = (Y_NEAR - Y_FAR) * depthPerY;
       groundLayer->grass->draw(normalPass, time, groundLayer->wind, { depthPerY, depthBias, d0, dr });
     }

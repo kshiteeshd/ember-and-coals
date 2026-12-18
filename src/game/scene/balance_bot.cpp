@@ -294,15 +294,16 @@ std::FILE* openCsv(const char* path, const char* header) {
 } // namespace
 
 // The rest of the level's waves (from `from`), the next one counting double.
+static Weather botWeather = Weather::Clear;   // the level's weather (set each bot step)
 static Mix readMix(const WaveDirector& waves, float hpScale, int from, int ahead = 99, float know = 1) {
   Mix m; float hp = 0, fly = 0, arm = 0, spc = 0, wv = 0, fs = 0, spd = 0, cnt = 0, flyCnt = 0;
   float hitW[6] = {}, dg = 0, wd = 0, br = 0, lv = 0, fi = 0;
   const LevelPlan& P = waves.levelPlan();
   auto add = [&](EnemyKind k, int tier, int count, float gap, float wgt) {
     const EnemyDef& d = enemyDef(k);
-    const float one = d.hp * tierDef(tier).hp * hpScale;
+    const float one = tierHp(d, tier) * hpScale;
     const float h = count * one * wgt;
-    const float v = d.speed * tierDef(tier).speed;
+    const float v = d.speed * tierDef(tier).speed * (d.flying ? (botWeather == Weather::Windy ? 1.2f : 1.0f) : (botWeather == Weather::Snow ? 0.9f : 1.0f));   // the weather's pace (docs/BALANCE.md)
     hp += h; if (d.flying) fly += h;
     cnt += count * wgt; if (d.flying) flyCnt += count * wgt;
     // the need: a pack walking close shares the towers' fire, so its foes each need more of it
@@ -311,7 +312,7 @@ static Mix readMix(const WaveDirector& waves, float hpScale, int from, int ahead
       const float need = one * clampf(340 / spacing, 1, (float)count) * 0.5f;
       if (d.flying) m.needA = std::max(m.needA, need); else m.needG = std::max(m.needG, need);
     }
-    arm += tierArmor(d.armor, tier) * h;
+    arm += tierArmor(d, tier) * h;
     spc += clampf(v * (gap > 0 ? gap : 1.2f), 8, 200) * h;
     if (d.trait == Trait::Weave || d.trait == Trait::Dodge) wv += h;
     for (int x = 0; x < 6; x++) hitW[x] += hitMul(k, (Hit)x) * h;
@@ -328,7 +329,7 @@ static Mix readMix(const WaveDirector& waves, float hpScale, int from, int ahead
     for (int w = std::max(0, from); w < (int)P.written.size() && w <= from + ahead; w++)
       for (const WavePack& pk : P.written[w].packs) add(pk.kind, pk.tier, pk.count, pk.gap, w == from ? 2.0f : 1.0f);
     if (from >= 0 && from < (int)P.written.size())
-      for (const WavePack& pk : P.written[from].packs) m.maxHp = std::max(m.maxHp, enemyDef(pk.kind).hp * tierDef(pk.tier).hp * hpScale);
+      for (const WavePack& pk : P.written[from].packs) m.maxHp = std::max(m.maxHp, tierHp(enemyDef(pk.kind), pk.tier) * hpScale);
   } else {
     const WavePlan& n = waves.next();
     for (int t = 0; t < ENEMY_TIERS; t++) for (int k = 0; k < ENEMY_KINDS; k++) if (n.tierCount[t][k]) {
@@ -390,7 +391,7 @@ void WorldScene::botWaveStarted() {
   const WavePlan& w = waves.current();
   BotWave b{};
   b.threat = w.threat;
-  for (int t = 0; t < ENEMY_TIERS; t++) for (int k = 0; k < ENEMY_KINDS; k++) b.hp += w.tierCount[t][k] * enemyDef((EnemyKind)k).hp * tierDef(t).hp * enemies.hpScale;
+  for (int t = 0; t < ENEMY_TIERS; t++) for (int k = 0; k < ENEMY_KINDS; k++) b.hp += w.tierCount[t][k] * tierHp(enemyDef((EnemyKind)k), t) * enemies.hpScale;
   for (auto& t : towers.list) if (t.sinking < 0) { b.invested += t.invested; b.towers++; }
   b.embers = enemies.embers;
   if (!botLog.empty()) { B.bankSum += enemies.embers; B.bankN++; }
@@ -403,6 +404,7 @@ void WorldScene::botWaveStarted() {
 }
 
 void WorldScene::botStep(float dt) {
+  botWeather = map.weather;
   if (botDone || !campaignLevel) return;
   botClock += dt;
   const bool won = waves.state == WaveDirector::State::Won && enemies.count() == 0;

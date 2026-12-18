@@ -585,8 +585,10 @@ void Overworld::render(bool chrome) {
   auto ellipse = [&](Vector2 c0, float rx, float ry, Color col, bool ring) {   // art-pixel ellipse (on the ground: ry = rx·K)
     for (int y = (int)std::floor(-ry); y <= (int)std::ceil(ry); y++)
       for (int x = (int)std::floor(-rx); x <= (int)std::ceil(rx); x++) {
-        float u = (x + 0.5f) / rx, v = (y + 0.5f) / ry, d = u * u + v * v;
-        if (ring ? (d <= 1 && d > 1 - 2.6f / rx) : d <= 1) px(c0.x + x, c0.y + y, 1, 1, col);
+        auto in = [&](int qx, int qy) { const float u = (qx + 0.5f) / rx, v = (qy + 0.5f) / ry; return u * u + v * v <= 1; };
+        if (!in(x, y)) continue;
+        if (ring && in(x - 1, y) && in(x + 1, y) && in(x, y - 1) && in(x, y + 1)) continue;   // a ring: the unbroken one-pixel edge
+        px(c0.x + x, c0.y + y, 1, 1, col);
       }
   };
   // drifting cloud shadows (in the light) and Gloam wisps (in the dark)
@@ -619,9 +621,22 @@ void Overworld::render(bool chrome) {
     const Color top = nd.open ? lerp({ 236, 200, 132, 255 }, { 200, 176, 150, 255 }) : lerp({ 150, 146, 138, 255 }, { 92, 88, 108, 255 });
     const Color rune = lerp({ 84, 80, 80, 255 }, { 150, 120, 220, 255 });
     Vector2 c0 = nd.pos;
-    ellipse(c0, R, R * K, side, false);                                                                     // stone side
-    ellipse(c0, R + 0.6f, (R + 0.6f) * K, { 40, 32, 26, 200 }, true);                                        // a crisp dark rim: the stone reads against any ground
-    ellipse({ c0.x, c0.y - 1 }, R - 1, (R - 1) * K, top, false);                                            // top
+    const float pulse0 = 0.5f + 0.5f * std::sin(t * 2.4f + i * 0.7f);
+    if (nd.open) {   // a pool of warm light on the ground round the stone (under it: the stone keeps its own colour)
+      BeginBlendMode(BLEND_ADDITIVE);
+      const Vector2 g = S({ c0.x + 0.5f, c0.y + 0.5f });
+      for (int k = 0; k < 6; k++) {
+        const float r = (R + 4 + k * 2.2f + pulse0) * scale;
+        DrawEllipse((int)g.x, (int)g.y, r, r * K, { 255, 176, 90, (unsigned char)(9 + 3 * pulse0) });
+      }
+      EndBlendMode();
+      ellipse(c0, R + 3, (R + 3) * K, { 255, 214, 140, (unsigned char)(70 + 60 * pulse0) }, true);   // a thin gold ring on the ground
+    }
+    ellipse({ c0.x + 1, c0.y + 2 }, R + 0.5f, (R + 0.5f) * K, { 20, 16, 12, 70 }, false);                 // contact shadow
+    ellipse({ c0.x, c0.y + 1 }, R, R * K, side, false);                                                     // stone side (two pixels deep)
+    ellipse({ c0.x, c0.y + 1 }, R, R * K, { 52, 40, 30, 230 }, true);                                       // its dark edge: unbroken
+    ellipse({ c0.x, c0.y - 1 }, R - 0.5f, (R - 0.5f) * K, top, false);                                      // top
+    ellipse({ c0.x, c0.y - 1 }, R - 0.5f, (R - 0.5f) * K, { (unsigned char)(side.r * 0.8f), (unsigned char)(side.g * 0.8f), (unsigned char)(side.b * 0.8f), 255 }, true);   // the top's chiselled edge
     ellipse({ c0.x - R * 0.25f, c0.y - 1.6f }, R * 0.45f, R * 0.45f * K, { (unsigned char)std::min(255, top.r + 14), (unsigned char)std::min(255, top.g + 14), (unsigned char)std::min(255, top.b + 12), 255 }, false);   // a sheen on the top
     if (boss) {
       const Color pl = lerp({ 140, 132, 122, 255 }, { 78, 72, 94, 255 }), pd = lerp({ 96, 90, 84, 255 }, { 46, 42, 60, 255 }), ph = lerp({ 186, 178, 164, 255 }, { 116, 108, 138, 255 });
@@ -665,13 +680,11 @@ void Overworld::render(bool chrome) {
       }
     }
     if (nd.open) {
-      float pulse = 0.5f + 0.5f * std::sin(t * 2.4f);
-      BeginBlendMode(BLEND_ADDITIVE);
-      Vector2 g = S({ c0.x + 0.5f, c0.y - 3 });
-      DrawCircleGradient((int)g.x, (int)g.y, (16 + 3 * pulse) * scale, { 255, 190, 100, (unsigned char)(34 + 22 * pulse) }, { 0, 0, 0, 0 });
-      EndBlendMode();
-      ellipse(c0, R + 3 + pulse, (R + 3 + pulse) * K, { 255, 214, 140, (unsigned char)(150 + 90 * pulse) }, true);   // gold ring on the ground
       if (!boss) {
+        BeginBlendMode(BLEND_ADDITIVE);   // the flame's own small glow, round the flame only
+        const Vector2 g = S({ c0.x + 0.5f, c0.y - 5 });
+        DrawCircleGradient((int)g.x, (int)g.y, (5 + 1.5f * pulse0) * scale, { 255, 170, 80, (unsigned char)(60 + 30 * pulse0) }, { 0, 0, 0, 0 });
+        EndBlendMode();
         int fl = (int)(t * 9) % 3;                                                                           // little flame
         px(c0.x, c0.y - 3, 1, 2, { 255, 170, 70, 255 });
         px(c0.x - (fl == 1), c0.y - 5, 1 + (fl == 2), 2, { 255, 226, 150, 255 });

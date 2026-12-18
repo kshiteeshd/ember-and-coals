@@ -1,0 +1,1831 @@
+[
+[
+"Enemy: Gloamling",
+[
+[
+"en_gloamling_hurt_1",
+"Gloamling, Nightling: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_gloamling_hurt_2",
+"Gloamling, Nightling: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_gloamling_hurt_3",
+"Gloamling, Nightling: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_gloamling_death_1",
+"Gloamling, Nightling: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_gloamling_death_2",
+"Gloamling, Nightling: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_gloamling_attack_1",
+"Gloamling, Nightling: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_gloamling_attack_2",
+"Gloamling, Nightling: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Husk",
+[
+[
+"en_husk_hurt_1",
+"Husk, Ironbark: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_husk_hurt_2",
+"Husk, Ironbark: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_husk_hurt_3",
+"Husk, Ironbark: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_husk_death_1",
+"Husk, Ironbark: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_husk_death_2",
+"Husk, Ironbark: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_husk_attack_1",
+"Husk, Ironbark: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_husk_attack_2",
+"Husk, Ironbark: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Old Bramblehorn",
+[
+[
+"en_bramble_hurt_1",
+"Old Bramblehorn (the big one): takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_bramble_hurt_2",
+"Old Bramblehorn (the big one): takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_bramble_hurt_3",
+"Old Bramblehorn (the big one): takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_bramble_death_1",
+"Old Bramblehorn (the big one): dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_bramble_death_2",
+"Old Bramblehorn (the big one): dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_bramble_attack_1",
+"Old Bramblehorn (the big one): strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_bramble_attack_2",
+"Old Bramblehorn (the big one): strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Thornboar",
+[
+[
+"en_thornboar_hurt_1",
+"Thornboar, Ember Boar: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_thornboar_hurt_2",
+"Thornboar, Ember Boar: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_thornboar_hurt_3",
+"Thornboar, Ember Boar: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_thornboar_death_1",
+"Thornboar, Ember Boar: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_thornboar_death_2",
+"Thornboar, Ember Boar: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_thornboar_attack_1",
+"Thornboar, Ember Boar: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_thornboar_attack_2",
+"Thornboar, Ember Boar: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Bog Hopper",
+[
+[
+"en_boghopper_hurt_1",
+"Bog Hopper: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_boghopper_hurt_2",
+"Bog Hopper: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_boghopper_hurt_3",
+"Bog Hopper: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_boghopper_death_1",
+"Bog Hopper: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_boghopper_death_2",
+"Bog Hopper: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_boghopper_attack_1",
+"Bog Hopper: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_boghopper_attack_2",
+"Bog Hopper: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Bonewalker",
+[
+[
+"en_bonewalker_hurt_1",
+"Bonewalker: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_bonewalker_hurt_2",
+"Bonewalker: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_bonewalker_hurt_3",
+"Bonewalker: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_bonewalker_death_1",
+"Bonewalker: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_bonewalker_death_2",
+"Bonewalker: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_bonewalker_attack_1",
+"Bonewalker: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_bonewalker_attack_2",
+"Bonewalker: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Shade",
+[
+[
+"en_shade_hurt_1",
+"Shade: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_shade_hurt_2",
+"Shade: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_shade_hurt_3",
+"Shade: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_shade_death_1",
+"Shade: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_shade_death_2",
+"Shade: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_shade_attack_1",
+"Shade: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_shade_attack_2",
+"Shade: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Hollow Hound",
+[
+[
+"en_hollowhound_hurt_1",
+"Hollow Hound: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_hollowhound_hurt_2",
+"Hollow Hound: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_hollowhound_hurt_3",
+"Hollow Hound: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_hollowhound_death_1",
+"Hollow Hound: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_hollowhound_death_2",
+"Hollow Hound: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_hollowhound_attack_1",
+"Hollow Hound: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_hollowhound_attack_2",
+"Hollow Hound: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Elf",
+[
+[
+"en_elf_hurt_1",
+"Elf: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_elf_hurt_2",
+"Elf: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_elf_hurt_3",
+"Elf: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_elf_death_1",
+"Elf: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_elf_death_2",
+"Elf: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_elf_attack_1",
+"Elf: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_elf_attack_2",
+"Elf: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Goblin",
+[
+[
+"en_goblin_hurt_1",
+"Goblin: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_goblin_hurt_2",
+"Goblin: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_goblin_hurt_3",
+"Goblin: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_goblin_death_1",
+"Goblin: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_goblin_death_2",
+"Goblin: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_goblin_attack_1",
+"Goblin: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_goblin_attack_2",
+"Goblin: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Wolf",
+[
+[
+"en_wolf_hurt_1",
+"Wolf: takes a hit (1 of 3)",
+0,
+4
+],
+[
+"en_wolf_hurt_2",
+"Wolf: takes a hit (2 of 3)",
+0,
+4
+],
+[
+"en_wolf_hurt_3",
+"Wolf: takes a hit (3 of 3)",
+0,
+4
+],
+[
+"en_wolf_death_1",
+"Wolf: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_wolf_death_2",
+"Wolf: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_wolf_attack_1",
+"Wolf: strikes the hero (1 of 2)",
+0,
+4
+],
+[
+"en_wolf_attack_2",
+"Wolf: strikes the hero (2 of 2)",
+0,
+4
+]
+]
+],
+[
+"Enemy: Mongoose",
+[
+[
+"en_mongoose_hurt_1",
+"Mongoose: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_mongoose_hurt_2",
+"Mongoose: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_mongoose_hurt_3",
+"Mongoose: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_mongoose_death_1",
+"Mongoose: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_mongoose_death_2",
+"Mongoose: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_mongoose_attack_1",
+"Mongoose: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_mongoose_attack_2",
+"Mongoose: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Bat",
+[
+[
+"en_bat_hurt_1",
+"Bat: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_bat_hurt_2",
+"Bat: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_bat_hurt_3",
+"Bat: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_bat_death_1",
+"Bat: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_bat_death_2",
+"Bat: dies (an effect, no voice) (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Ifrit",
+[
+[
+"en_ifrit_hurt_1",
+"Ifrit, Azure Ifrit: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_ifrit_hurt_2",
+"Ifrit, Azure Ifrit: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_ifrit_hurt_3",
+"Ifrit, Azure Ifrit: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_ifrit_death_1",
+"Ifrit, Azure Ifrit: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_ifrit_death_2",
+"Ifrit, Azure Ifrit: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_ifrit_attack_1",
+"Ifrit, Azure Ifrit: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_ifrit_attack_2",
+"Ifrit, Azure Ifrit: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Magus",
+[
+[
+"en_magus_hurt_1",
+"Magus, Umbral Magus: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_magus_hurt_2",
+"Magus, Umbral Magus: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_magus_hurt_3",
+"Magus, Umbral Magus: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_magus_death_1",
+"Magus, Umbral Magus: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_magus_death_2",
+"Magus, Umbral Magus: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_magus_attack_1",
+"Magus, Umbral Magus: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_magus_attack_2",
+"Magus, Umbral Magus: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Shinobi",
+[
+[
+"en_shinobi_hurt_1",
+"Shinobi, Crimson Shinobi: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_shinobi_hurt_2",
+"Shinobi, Crimson Shinobi: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_shinobi_hurt_3",
+"Shinobi, Crimson Shinobi: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_shinobi_death_1",
+"Shinobi, Crimson Shinobi: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_shinobi_death_2",
+"Shinobi, Crimson Shinobi: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_shinobi_attack_1",
+"Shinobi, Crimson Shinobi: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_shinobi_attack_2",
+"Shinobi, Crimson Shinobi: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Rakshasa",
+[
+[
+"en_rakshasa_hurt_1",
+"Rakshasa, White Rakshasa: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_rakshasa_hurt_2",
+"Rakshasa, White Rakshasa: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_rakshasa_hurt_3",
+"Rakshasa, White Rakshasa: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_rakshasa_death_1",
+"Rakshasa, White Rakshasa: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_rakshasa_death_2",
+"Rakshasa, White Rakshasa: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_rakshasa_attack_1",
+"Rakshasa, White Rakshasa: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_rakshasa_attack_2",
+"Rakshasa, White Rakshasa: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Old Yogi",
+[
+[
+"en_yogi_hurt_1",
+"Old Yogi, Ember Yogi: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_yogi_hurt_2",
+"Old Yogi, Ember Yogi: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_yogi_hurt_3",
+"Old Yogi, Ember Yogi: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_yogi_death_1",
+"Old Yogi, Ember Yogi: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_yogi_death_2",
+"Old Yogi, Ember Yogi: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_yogi_attack_1",
+"Old Yogi, Ember Yogi: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_yogi_attack_2",
+"Old Yogi, Ember Yogi: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Skitterling",
+[
+[
+"en_skitterling_hurt_1",
+"Skitterling, Venom Skitterling: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_skitterling_hurt_2",
+"Skitterling, Venom Skitterling: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_skitterling_hurt_3",
+"Skitterling, Venom Skitterling: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_skitterling_death_1",
+"Skitterling, Venom Skitterling: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_skitterling_death_2",
+"Skitterling, Venom Skitterling: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_skitterling_attack_1",
+"Skitterling, Venom Skitterling: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_skitterling_attack_2",
+"Skitterling, Venom Skitterling: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Ink Slime",
+[
+[
+"en_inkslime_hurt_1",
+"Ink Slime: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_inkslime_hurt_2",
+"Ink Slime: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_inkslime_hurt_3",
+"Ink Slime: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_inkslime_death_1",
+"Ink Slime: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_inkslime_death_2",
+"Ink Slime: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_inkslime_attack_1",
+"Ink Slime: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_inkslime_attack_2",
+"Ink Slime: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Inklet",
+[
+[
+"en_inklet_hurt_1",
+"Inklet: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_inklet_hurt_2",
+"Inklet: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_inklet_hurt_3",
+"Inklet: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_inklet_death_1",
+"Inklet: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_inklet_death_2",
+"Inklet: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_inklet_attack_1",
+"Inklet: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_inklet_attack_2",
+"Inklet: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Duskmoth",
+[
+[
+"en_duskmoth_hurt_1",
+"Duskmoth, Lunar Moth (flyer): takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_duskmoth_hurt_2",
+"Duskmoth, Lunar Moth (flyer): takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_duskmoth_hurt_3",
+"Duskmoth, Lunar Moth (flyer): takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_duskmoth_death_1",
+"Duskmoth, Lunar Moth (flyer): dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_duskmoth_death_2",
+"Duskmoth, Lunar Moth (flyer): dies (an effect, no voice) (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Voidray",
+[
+[
+"en_voidray_hurt_1",
+"Voidray (flyer): takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_voidray_hurt_2",
+"Voidray (flyer): takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_voidray_hurt_3",
+"Voidray (flyer): takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_voidray_death_1",
+"Voidray (flyer): dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_voidray_death_2",
+"Voidray (flyer): dies (an effect, no voice) (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy: Nehebkau",
+[
+[
+"en_nehebkau_hurt_1",
+"Nehebkau, Blood Nehebkau: takes a hit (1 of 3)",
+0,
+3
+],
+[
+"en_nehebkau_hurt_2",
+"Nehebkau, Blood Nehebkau: takes a hit (2 of 3)",
+0,
+3
+],
+[
+"en_nehebkau_hurt_3",
+"Nehebkau, Blood Nehebkau: takes a hit (3 of 3)",
+0,
+3
+],
+[
+"en_nehebkau_death_1",
+"Nehebkau, Blood Nehebkau: dies (an effect, no voice) (1 of 2)",
+0,
+3
+],
+[
+"en_nehebkau_death_2",
+"Nehebkau, Blood Nehebkau: dies (an effect, no voice) (2 of 2)",
+0,
+3
+],
+[
+"en_nehebkau_attack_1",
+"Nehebkau, Blood Nehebkau: strikes the hero (1 of 2)",
+0,
+3
+],
+[
+"en_nehebkau_attack_2",
+"Nehebkau, Blood Nehebkau: strikes the hero (2 of 2)",
+0,
+3
+]
+]
+],
+[
+"Enemy abilities and arrivals",
+[
+[
+"tr_weave",
+"Skitterling weaves aside (dash)",
+0
+],
+[
+"tr_charge",
+"Thornboar charges: snort and rumble",
+0,
+3
+],
+[
+"tr_hop",
+"Bog Hopper leaps",
+0
+],
+[
+"tr_land",
+"Bog Hopper lands",
+0
+],
+[
+"tr_split",
+"Ink Slime splits into two Inklets",
+0
+],
+[
+"tr_revive_down",
+"Revive: falls to a heap of bones / a coil",
+0,
+3
+],
+[
+"tr_revive_up",
+"Revive: rises again at half health",
+0,
+3
+],
+[
+"tr_phase_out",
+"Shade fades out of sight",
+0,
+3
+],
+[
+"tr_phase_in",
+"Shade fades back in",
+0,
+3
+],
+[
+"tr_pack",
+"A pack calls (Hollow Hound, Wolf)",
+0,
+3
+],
+[
+"tr_ward",
+"Magus raises a ward on nearby foes",
+0
+],
+[
+"tr_ward_hit",
+"A blow glances off a ward",
+0
+],
+[
+"tr_dodge",
+"Shinobi dodges (a whiff and a puff of smoke)",
+0,
+3
+],
+[
+"tr_brute",
+"Rakshasa rages",
+0,
+3
+],
+[
+"tr_levitate",
+"Yogi rises and floats (above slows)",
+0
+],
+[
+"tr_slip",
+"Mongoose slips past a blocker",
+0
+],
+[
+"arr_mandala",
+"Foes step out of a rift (mandala forming)",
+0
+],
+[
+"arr_sky",
+"Foes drop from the sky (parachute)",
+0
+],
+[
+"arr_lake",
+"Foes climb out of a lake",
+0
+],
+[
+"arr_boss",
+"A boss arrives: silence, horn, deep drum",
+0
+]
+]
+],
+[
+"Hero: Maren",
+[
+[
+"hero_maren_attack_1",
+"Maren attacks (1 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_maren_attack_2",
+"Maren attacks (2 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_maren_attack_3",
+"Maren attacks (3 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_maren_hurt_1",
+"Maren is hurt (1 of 2)",
+0,
+3
+],
+[
+"hero_maren_hurt_2",
+"Maren is hurt (2 of 2)",
+0,
+3
+],
+[
+"hero_maren_flare",
+"Lantern Flare: a burst of light stuns all round her",
+0
+],
+[
+"hero_maren_ward",
+"Lamp Ward: a golden pool that slows foes",
+0
+],
+[
+"hero_maren_lastlight",
+"Last Light (rank V): she refuses to fall",
+0
+],
+[
+"hero_maren_down",
+"Maren falls (respawns in 16 s)",
+0,
+3
+],
+[
+"hero_maren_respawn",
+"Maren returns",
+0
+],
+[
+"hero_maren_select",
+"Maren is selected",
+0
+],
+[
+"hero_maren_order",
+"Maren is sent somewhere (acknowledges)",
+0,
+3
+]
+]
+],
+[
+"Hero: Corvin",
+[
+[
+"hero_corvin_attack_1",
+"Corvin attacks (1 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_corvin_attack_2",
+"Corvin attacks (2 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_corvin_attack_3",
+"Corvin attacks (3 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_corvin_hurt_1",
+"Corvin is hurt (1 of 2)",
+0,
+3
+],
+[
+"hero_corvin_hurt_2",
+"Corvin is hurt (2 of 2)",
+0,
+3
+],
+[
+"hero_corvin_hail",
+"Hail of Shafts: five arrows at once",
+0
+],
+[
+"hero_corvin_pin",
+"Pinning Shot: a heavy arrow that roots",
+0
+],
+[
+"hero_corvin_longgrass",
+"Rain of the Long Grass (rank V): arrows along the road",
+0
+],
+[
+"hero_corvin_down",
+"Corvin falls (respawns in 16 s)",
+0,
+3
+],
+[
+"hero_corvin_respawn",
+"Corvin returns",
+0
+],
+[
+"hero_corvin_select",
+"Corvin is selected",
+0
+],
+[
+"hero_corvin_order",
+"Corvin is sent somewhere (acknowledges)",
+0,
+3
+]
+]
+],
+[
+"Hero: Ottilie",
+[
+[
+"hero_ottilie_attack_1",
+"Ottilie attacks (1 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_ottilie_attack_2",
+"Ottilie attacks (2 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_ottilie_attack_3",
+"Ottilie attacks (3 of 3; the assistant uses these too)",
+0
+],
+[
+"hero_ottilie_hurt_1",
+"Ottilie is hurt (1 of 2)",
+0,
+3
+],
+[
+"hero_ottilie_hurt_2",
+"Ottilie is hurt (2 of 2)",
+0,
+3
+],
+[
+"hero_ottilie_emberrain",
+"Ember Rain: embers fall on a knot of foes",
+0
+],
+[
+"hero_ottilie_firewall",
+"Firewall: a wall of fire across the road",
+0
+],
+[
+"hero_ottilie_phoenix",
+"Phoenix Cinder (rank V): she becomes a firebird",
+0
+],
+[
+"hero_ottilie_down",
+"Ottilie falls (respawns in 16 s)",
+0,
+3
+],
+[
+"hero_ottilie_respawn",
+"Ottilie returns",
+0
+],
+[
+"hero_ottilie_select",
+"Ottilie is selected",
+0
+],
+[
+"hero_ottilie_order",
+"Ottilie is sent somewhere (acknowledges)",
+0,
+3
+]
+]
+],
+[
+"Hero: Gorran",
+[
+[
+"hero_gorran_attack_1",
+"Gorran attacks (1 of 3; the assistant uses these too)",
+0,
+3
+],
+[
+"hero_gorran_attack_2",
+"Gorran attacks (2 of 3; the assistant uses these too)",
+0,
+3
+],
+[
+"hero_gorran_attack_3",
+"Gorran attacks (3 of 3; the assistant uses these too)",
+0,
+3
+],
+[
+"hero_gorran_hurt_1",
+"Gorran is hurt (1 of 2)",
+0,
+3
+],
+[
+"hero_gorran_hurt_2",
+"Gorran is hurt (2 of 2)",
+0,
+3
+],
+[
+"hero_gorran_slam",
+"Ground Slam: the earth jumps",
+0
+],
+[
+"hero_gorran_earth",
+"Earthsplitter: a fissure down the road",
+0
+],
+[
+"hero_gorran_mountain",
+"Mountain's Hold: a pack stands and faces him",
+0
+],
+[
+"hero_gorran_down",
+"Gorran falls (respawns in 16 s)",
+0,
+3
+],
+[
+"hero_gorran_respawn",
+"Gorran returns",
+0
+],
+[
+"hero_gorran_select",
+"Gorran is selected",
+0
+],
+[
+"hero_gorran_order",
+"Gorran is sent somewhere (acknowledges)",
+0,
+3
+]
+]
+],
+[
+"Companions: Maren's lion",
+[
+[
+"pet_lion_attack_1",
+"Maren's lion pounces on a foe",
+0,
+3
+],
+[
+"pet_lion_attack_2",
+"Maren's lion swipes",
+0,
+3
+],
+[
+"pet_lion_roar",
+"Maren's lion roars after a pounce",
+0,
+3
+],
+[
+"pet_lion_hurt",
+"Maren's lion is hurt",
+0,
+3
+],
+[
+"pet_lion_down",
+"Maren's lion falls",
+0,
+3
+]
+]
+],
+[
+"Companions: Corvin's wolf",
+[
+[
+"pet_wolf_attack_1",
+"Corvin's wolf bites",
+0,
+4
+],
+[
+"pet_wolf_attack_2",
+"Corvin's wolf snaps and shakes",
+0,
+4
+],
+[
+"pet_wolf_howl",
+"Corvin's wolf howls (both attack faster)",
+0,
+3
+],
+[
+"pet_wolf_hurt",
+"Corvin's wolf is hurt (a yelp)",
+0,
+4
+],
+[
+"pet_wolf_down",
+"Corvin's wolf falls",
+0,
+4
+]
+]
+],
+[
+"Companions: Ottilie's parrot",
+[
+[
+"pet_parrot_attack_1",
+"Ottilie's parrot drops a coal",
+0,
+3
+],
+[
+"pet_parrot_attack_2",
+"Ottilie's parrot dives at a flyer",
+0,
+3
+],
+[
+"pet_parrot_call",
+"Ottilie's parrot squawks a call",
+0,
+3
+],
+[
+"pet_parrot_hurt",
+"Ottilie's parrot is hurt",
+0,
+3
+],
+[
+"pet_parrot_down",
+"Ottilie's parrot falls",
+0,
+3
+]
+]
+],
+[
+"Companions: Gorran's armadillo",
+[
+[
+"pet_armadillo_attack_1",
+"Gorran's armadillo rolls down the road",
+0,
+3
+],
+[
+"pet_armadillo_attack_2",
+"Gorran's armadillo bumps a foe",
+0,
+3
+],
+[
+"pet_armadillo_curl",
+"Gorran's armadillo curls into a wall",
+0,
+3
+],
+[
+"pet_armadillo_hurt",
+"Gorran's armadillo is hurt (a squeak)",
+0,
+3
+],
+[
+"pet_armadillo_down",
+"Gorran's armadillo falls",
+0,
+3
+]
+]
+],
+[
+"Towers in battle",
+[
+[
+"tw_keep_release_1",
+"Stone Keep looses an arrow (1 of 3)",
+0
+],
+[
+"tw_keep_release_2",
+"Stone Keep looses an arrow (2 of 3)",
+0
+],
+[
+"tw_keep_release_3",
+"Stone Keep looses an arrow (3 of 3)",
+0
+],
+[
+"tw_keep_hit_1",
+"An arrow strikes (flesh; 1 of 3)",
+0
+],
+[
+"tw_keep_hit_2",
+"An arrow strikes (flesh; 2 of 3)",
+0
+],
+[
+"tw_keep_hit_3",
+"An arrow strikes (armour; 3 of 3)",
+0
+],
+[
+"tw_keep_fire_hit",
+"A fire arrow strikes (fire keep)",
+0
+],
+[
+"tw_keep_poison_hit",
+"A poison arrow strikes",
+0
+],
+[
+"tw_keep_blast_hit",
+"A blast arrow bursts",
+0
+],
+[
+"tw_mortar_whistle",
+"A mortar shell in flight (long lob)",
+0
+],
+[
+"tw_mortar_impact_1",
+"A mortar shell lands (1 of 3)",
+0
+],
+[
+"tw_mortar_impact_2",
+"A mortar shell lands (2 of 3)",
+0
+],
+[
+"tw_mortar_impact_3",
+"A mortar shell lands (3 of 3)",
+0
+],
+[
+"tw_mortar_cluster_pop",
+"A cluster shell scatters its bomblets",
+0
+],
+[
+"tw_slag_hiss",
+"Loop: a slag pool hissing",
+1
+],
+[
+"tw_spire_chain_1",
+"Storm Spire lightning jumps (foe 1 of the chain, rising)",
+0
+],
+[
+"tw_spire_chain_2",
+"Storm Spire lightning jumps (foe 2 of the chain, rising)",
+0
+],
+[
+"tw_spire_chain_3",
+"Storm Spire lightning jumps (foe 3 of the chain, rising)",
+0
+],
+[
+"tw_spire_chain_4",
+"Storm Spire lightning jumps (foe 4 of the chain, rising)",
+0
+],
+[
+"tw_spire_chain_5",
+"Storm Spire lightning jumps (foe 5 of the chain, rising)",
+0
+],
+[
+"tw_spire_discharge",
+"Storm Spire releases its charge",
+0
+],
+[
+"tw_bigtop_splash_1",
+"Big Top lob splashes, slowing foes (1 of 2)",
+0
+],
+[
+"tw_bigtop_splash_2",
+"Big Top lob splashes, slowing foes (2 of 2)",
+0
+],
+[
+"tw_bigtop_wand_land",
+"A foe Pip's wand sent back lands",
+0
+],
+[
+"tw_firefly_mark_1",
+"A firefly marks a foe (towers hit it harder; 1 of 2)",
+0
+],
+[
+"tw_firefly_mark_2",
+"A firefly marks a foe (towers hit it harder; 2 of 2)",
+0
+],
+[
+"tw_firefly_expire",
+"A mark fades (reverse chime)",
+0
+]
+]
+],
+[
+"Tower menus",
+[
+[
+"tui_select_keep",
+"Stone Keep is selected (its own signature)",
+0
+],
+[
+"tui_select_mortar",
+"Mortar is selected (its own signature)",
+0
+],
+[
+"tui_select_storm",
+"Storm Spire is selected (its own signature)",
+0
+],
+[
+"tui_select_bigtop",
+"Big Top is selected (its own signature)",
+0
+],
+[
+"tui_select_firefly",
+"Firefly Jar is selected (its own signature)",
+0
+],
+[
+"tui_plot_hover",
+"The cursor passes over an empty plot",
+0
+],
+[
+"tui_menu_open",
+"The build wheel opens on a plot",
+0
+],
+[
+"tui_menu_close",
+"The build wheel closes",
+0
+],
+[
+"tui_option_hover",
+"Pointing at a tower in the build wheel",
+0
+],
+[
+"tui_cant_afford",
+"A tower or upgrade you cannot afford",
+0
+],
+[
+"tui_target_cycle",
+"Changing a tower's target (first, strong, ...)",
+0
+],
+[
+"tui_range_show",
+"A tower's range ring appears",
+0
+]
+]
+]
+]

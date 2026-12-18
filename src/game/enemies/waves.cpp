@@ -118,7 +118,7 @@ WavePlan generateWave(const LevelPlan& plan, int w, int entries) {
     while (left[i] > 0) {
       int c = threatOf((EnemyKind)i);
       int n = c <= 2 ? r.rangei(3, 6) : c <= 12 ? r.rangei(1, 2) : 1;
-      switch ((EnemyKind)i) {   // category spawning rules (docs/ENEMIES.md, the ten categories)
+      switch ((EnemyKind)i) {   // category spawning rules (docs/BALANCE.md, the ten categories)
         case EnemyKind::HollowHound: n = r.rangei(3, 5); break;   // hounds hunt in packs: alone they are slow
         case EnemyKind::Bonewalker: n = r.rangei(2, 4); break;    // a shambling file
         case EnemyKind::BogHopper: n = r.rangei(2, 3); break;     // a few at a time, leaping out of step
@@ -152,7 +152,7 @@ WavePlan generateWave(const LevelPlan& plan, int w, int entries) {
 // ---------------------------------------------------------------- director
 float defaultSpacing(EnemyKind k) {
   // about two body lengths of road between two foes at their own pace, never a conga line
-  // the family's class spacing (docs/WAVES.md section 2), as seconds at its own pace
+  // the family's class spacing (docs/CAMPAIGN.md section 2), as seconds at its own pace
   return std::clamp(spacingPx(k) / enemyDef(k).speed, 0.4f, 8.0f);
 }
 

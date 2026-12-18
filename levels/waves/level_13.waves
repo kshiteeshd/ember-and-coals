@@ -1,0 +1,49 @@
+# Level 13: Rootways  (realm III, rain. Debut: Hollow Hound. Rain: the Spire through wet packs.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 34
+breather 16
+
+wave "Wet roots"
+  group elf 5
+  pause reach
+  group wolf 6
+
+wave "Grey hunters"              # teach: alone
+  group hollowhound 4
+  pause long
+  group hollowhound 4
+
+wave "Hounds and boars"
+  group hollowhound 6
+  pause half
+  group thornboar 4
+
+wave "Over the roots"
+  group wolf 7 with wolf 1 enhanced
+  pause reach
+  group hollowhound 6
+
+wave "Leather in the rain"
+  group elf 6 with elf 1 enhanced
+  pause half
+  group duskmoth 6
+
+wave "A breath"
+  breather 22
+  group hollowhound 7 space 50
+
+wave "Hollow hunters"            # the enhanced form
+  group hollowhound 2 enhanced
+  pause reach
+  group hollowhound 7
+  pause half
+  group goblin 3 enhanced
+
+wave "Two packs"                 # signature
+  group hollowhound 8 with hollowhound 2 enhanced
+  pause half
+  group wolf 8 with wolf 2 enhanced
+  pause reach
+  group elf 3 enhanced

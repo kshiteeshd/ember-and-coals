@@ -9,6 +9,7 @@
 //     Millstone Roll: rolls down the road into a pack, the first three thrown back and stunned.
 // When it falls it comes back beside the hero after 12 s. Design: docs/HERO_UPGRADES.md.
 #include "game/heroes/heroes.h"
+#include "game/sound.h"
 #include "engine/render/renderer.h"
 #include "game/fx/particles.h"
 #include "game/world/world_view.h"
@@ -87,6 +88,7 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
       const int i = E.find(p.target);
       if (i >= 0 && L[i].targetable()) {
         strike(E, fx, i, petDamage() * (parrot && flyer(L[i]) ? 1.3f : 1.0f), parrot ? Hit::Pierce : dillo ? Hit::Blunt : Hit::Slash);
+        if (parrot || dillo) petSfx("attack_2", 1, 0.6f); else petSfx("attack", 2, 0.6f);   // the parrot's dive, the armadillo's bump; bites and swipes
         if (wolf) E.bleed(i, 2.0f, 3.0f);
       }
     }
@@ -123,6 +125,7 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
       if (best >= 0) {
         shots.push_back({ p.pos, E.predict(best, 0.35f), p.z, 0, 0.35f, L[best].id, petDamage(), 1, false, 3, true });
         p.dropCd = d.moveCd; p.moveT = 0;
+        petSfx("attack_1", 1, 0.6f);   // a live coal dropped
       }
     }
     return;
@@ -145,13 +148,15 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
   if (p.holdId) {
     const int i = E.find(p.holdId);
     E.hold(i, p.pos);
-    if (L[i].stunT <= 0) incoming = 4 + L[i].maxHp * 0.045f;
+    if (L[i].stunT <= 0) incoming = enemyAttack(L[i].kind, L[i].tier);
     if (dillo) incoming *= 0.3f;   // curled: the shell takes it
     if (invulnT > 0) incoming = 0;
   }
+  { const bool curl = dillo && p.holdId && !p.rolling; if (curl && !p.curled) petSfx("curl", 1, 0.7f); }   // it curls into its wall
   p.curled = dillo && (p.holdId || p.rolling);
   p.hp -= incoming * dt;
-  if (p.hp <= 0) { p.hp = 0; p.downT = 12; p.holdId = 0; p.rolling = false; p.atkT = -1; fx.dustRing(p.pos, 14, false); return; }
+  if ((p.hurtCd -= dt) <= 0 && incoming > 0 && p.hp > 0) { petSfx("hurt", 1, 0.7f); p.hurtCd = 3.0f; }
+  if (p.hp <= 0) { p.hp = 0; p.downT = 12; p.holdId = 0; p.rolling = false; p.atkT = -1; fx.dustRing(p.pos, 14, false); petSfx("down", 1, 0.85f); return; }
   if (!p.holdId && incoming <= 0) p.hp = std::min(p.maxHp, p.hp + p.maxHp * 0.05f * dt);
 
   if (dillo && p.rolling) {   // ---- Millstone Roll: down the road, the first three it meets thrown back
@@ -178,12 +183,12 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
       if (n >= 2) {
         for (int i = 0; i < (int)L.size(); i++)
           if (L[i].targetable() && !flyer(L[i]) && groundDist(L[i].pos, p.pos) < 60) { E.stun(i, 0.35f); E.slowDown(i, 0.3f, 1.5f); }
-        p.moveT = 0; p.moveCd = d.moveCd; fx.dustRing(p.pos, 44, true); fx.dustRing(p.pos, 26, false);
+        p.moveT = 0; p.moveCd = d.moveCd; fx.dustRing(p.pos, 44, true); fx.dustRing(p.pos, 26, false); petSfx("roar", 1, 0.85f);
       }
     } else if (wolf) {   // Howl: Corvin and Ash quicken
       bool fight = p.holdId != 0;
       if (!fight) for (const Enemy& e : L) if (e.targetable() && groundDist(e.pos, owner) < reach()) { fight = true; break; }
-      if (fight) { hasteT = 4; p.moveT = 0; p.moveCd = d.moveCd; fx.dustRing(p.pos, 20, true); }
+      if (fight) { hasteT = 4; p.moveT = 0; p.moveCd = d.moveCd; fx.dustRing(p.pos, 20, true); petSfx("howl", 1, 0.8f); }
     } else if (dillo) {   // Millstone Roll: toward the thickest knot coming down the road
       int most = 1; Vector2 at{};
       for (const Enemy& e : L) {
@@ -198,6 +203,7 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
         p.rollTo = to; p.rolling = true; p.rolled.clear(); p.rolledN = 0; p.holdId = 0;
         p.yaw = yawOfV(Vector2Subtract(at, p.pos)); p.moveT = 0; p.moveCd = d.moveCd;
         fx.dustRing(p.pos, 12, false);
+        petSfx("attack_1", 1, 0.65f);   // the roll
         return;
       }
     }
@@ -257,6 +263,7 @@ void Heroes::petOrder(Vector2 to) {
     if (!found) return;
   }
   pet.post = to; pet.posted = true; pet.going = id != HERO_OTTILIE; pet.holdId = 0; pet.rolling = false;
+  if (id == HERO_OTTILIE) petSfx("call", 1, 0.6f);   // the parrot answers
   pet.markAt = to; pet.markT = 0.5f;
 }
 

@@ -1,39 +1,35 @@
-# Level 2: Millrace Bend  (realm I; introduces the Husk, slow and armoured, weak to fire).
-# Teach: one Husk behind a few Gloamlings. Signature: a Husk on the road while Gloamlings climb out of the mill pond.
+# Level 2: Millrace Bend  (realm I, clear. Gloamlings and Nightlings mixed; some climb out of the millpond. Upgrades.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
 build 35
 breather 18
 
 wave "The bend"
-  group gloamling 4
+  group gloamling 5
   pause reach
   group gloamling 5
 
-wave "Bark on the road"          # teach
-  group gloamling 4
-  pause reach
-  group husk 1
-
-wave "Bark and more bark"        # test
-  group husk 2
-  pause half
-  group gloamling 6
+wave "Nightlings among them"
+  group gloamling 6 with gloamling 1 enhanced
 
 wave "Out of the millpond"
-  group gloamling 5 with husk 1
+  group gloamling 5
   pause reach
   group gloamling 4 from lake
 
+wave "Twice round"
+  group gloamling 4 enhanced
+  pause half
+  group gloamling 6
+
 wave "A breath"
   breather 22
-  group gloamling 6 space 50
+  group gloamling 7 space 50
 
-wave "Bark and brook"            # signature
-  group husk 2
+wave "Bend and brook"            # signature
+  group gloamling 8 with gloamling 2 enhanced
+  pause reach
+  group gloamling 5 from lake
   pause half
-  group gloamling 6 from lake
-  pause reach
-  group gloamling 8
-  pause reach
-  group husk 2
+  group gloamling 3 enhanced

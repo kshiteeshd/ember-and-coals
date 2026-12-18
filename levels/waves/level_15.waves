@@ -1,0 +1,64 @@
+# Level 15: Heart of the Hollow  (realm III boss, snow. Bramblehorn of the Hollow; three roads (entries 1, 2).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
+lives 20
+purse 0
+build 32
+breather 16
+
+wave "Three roads"
+  group wolf 7
+  pause reach
+  group hollowhound 6 entry 1
+  pause reach
+  group elf 5 entry 2
+
+wave "Snow on the trail"
+  group boghopper 6
+  pause half
+  group thornboar 4 entry 2
+
+wave "Wings in the cold"
+  group duskmoth 7 entry 1
+  pause reach
+  group bat 10 entry 2
+
+wave "Packs"
+  group hollowhound 7 with hollowhound 1 enhanced
+  pause half
+  group wolf 7 entry 1 with wolf 1 enhanced
+
+wave "Leather and tusk"
+  group elf 6 entry 2 with elf 1 enhanced
+  pause reach
+  group thornboar 4
+
+wave "A breath"
+  breather 22
+  group goblin 12 entry alt space 40
+
+wave "The deep wood"
+  group boghopper 3 enhanced
+  pause half
+  group hollowhound 8 entry 1
+  pause reach
+  group duskmoth 3 enhanced entry 2
+
+wave "The cold heart"
+  group elf 8 with elf 2 enhanced
+  pause half
+  group wolf 8 entry 2 with wolf 2 enhanced
+
+wave "Before the thorns"
+  breather 24                    # a long breath before the boss
+  group thornboar 3 enhanced entry 1
+  pause reach
+  group hollowhound 3 enhanced entry 2
+
+wave "The wood's warden"         # signature: the boss
+  group wolf 8
+  pause reach
+  group elderbramble 1 enhanced
+  pause half
+  group hollowhound 8 entry 1 with hollowhound 2 enhanced
+  pause reach
+  group elf 6 entry 2 with elf 2 enhanced

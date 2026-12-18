@@ -1,70 +1,57 @@
-# Level 10: Eye of the Sweep  (realm II's boss: Bramblehorn Regrown, the enhanced Old Bramblehorn;
-# introduces the Elf, the steady line, weak to blunt blows). Two roads (entry 1).
+# Level 10: Eye of the Sweep  (realm II boss, wind. Bramblehorn Regrown (enhanced). Two roads (entry 1).)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
 build 32
 breather 16
 
 wave "Two roads"
-  group goblin 7
+  group goblin 10
   pause reach
-  group wolf 3 entry 1
+  group thornboar 3 entry 1
 
-wave "Elves in the grass"        # teach
-  group gloamling 4
-  pause reach
-  group elf 2
-
-wave "The line"                  # test
-  group elf 4
-  pause reach
-  group goblin 9 entry 1
-
-wave "Wings and darts"
-  group bat 7
+wave "Wings on the wind"
+  group bat 9
   pause half
-  group mongoose 4 entry 1
+  group duskmoth 5 entry 1
 
-wave "Iron and fur"
-  group husk 1
-  group wolf 4 entry 1
-  pause half
-  group elf 4
-
-wave "The flock and the pack"
-  group wolf 2 enhanced
-  pause half
-  group bat 9 entry 1
+wave "Darting"
+  group mongoose 7 with mongoose 1 enhanced
   pause reach
-  group duskmoth 4
+  group skitterling 8 entry 1
+
+wave "Out of the pond"
+  group thornboar 3 from lake
+  pause half
+  group goblin 10 entry 1 with goblin 2 enhanced
+
+wave "The loop"
+  group duskmoth 6
+  pause reach
+  group thornboar 2 enhanced entry 1
 
 wave "A breath"
   breather 22
-  group goblin 7 entry alt space 44
+  group goblin 10 entry alt space 40
+
+wave "Everything from the fields"
+  group gloamling 8 enhanced
+  pause half
+  group bat 4 enhanced entry 1
+  pause reach
+  group thornboar 4
 
 wave "The sweep turns"
-  group elf 5
+  breather 24                    # a long breath before the boss
+  group duskmoth 3 enhanced
   pause half
-  group gloamling 5 enhanced entry 1
-  pause reach
-  group thornboar 3
+  group goblin 12 entry 1 with thornboar 1 enhanced
 
-wave "Elites on both roads"
-  breather 22                    # a long breath before the boss
-  group husk 1 enhanced
-  group wolf 1 enhanced entry 1
-  pause half
-  group goblin 10 entry alt with thornboar 1
+wave "The regrowth"              # signature: the boss, regrown
+  group thornboar 4
   pause reach
-  group elf 5
-
-wave "The regrowth"              # signature: the boss, while Elves hold the road
-  group elf 5
-  pause reach
-  group goblin 10 entry 1 with husk 1 enhanced
+  group elderbramble 1 enhanced
   pause half
-  group elderbramble 1
-  pause half
-  group wolf 5 entry 1
+  group goblin 10 entry 1 with goblin 2 enhanced
   pause reach
-  group gloamling 5 enhanced
+  group mongoose 4 enhanced

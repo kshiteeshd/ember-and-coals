@@ -5,7 +5,7 @@
 // plant, bone, spirit, slime) and what killed it (the Hit kind). Flyers fall first, then break where
 // they land; fire and lightning take them in the air. The pieces are lit like the body (they keep
 // its glowing eyes) and end in the creature's own fluid on the ground.
-// Design: docs/ENEMIES.md "Deaths".
+// Design: docs/BALANCE.md "Deaths".
 #include "game/enemies/enemy_art.h"
 #include "game/fx/fluids.h"
 #include "raylib.h"

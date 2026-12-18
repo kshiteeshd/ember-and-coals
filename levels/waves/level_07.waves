@@ -1,54 +1,47 @@
-# Level 7: Stone Mile  (realm II; the Cinder Mortar; introduces the Goblin: mobs shoulder to shoulder,
-# weak to blasts: the mortar's lesson).
+# Level 7: Stone Mile  (realm II, wind. Debut: Bat, the first flyer; wind speeds flyers 20%.)
+# Written from docs/STORY.md and docs/CAMPAIGN.md (2026-12-18). Families debut alone, then mix; the enhanced form closes.
 lives 20
 purse 0
-build 35         # time to try the mortar
+build 32
 breather 16
 
-wave "The mile"
-  group gloamling 6
+wave "Under the ridge"
+  group goblin 9
   pause reach
-  group duskmoth 2
+  group mongoose 5
 
-wave "Goblins"                   # teach
-  group gloamling 4
-  pause reach
-  group goblin 6
+wave "Wings"                     # teach: alone
+  group bat 6
+  pause long
+  group bat 6
 
-wave "A mob"                     # test
-  group goblin 10
-  pause reach
-  group thornboar 2
-
-wave "Wings and bark"
-  group husk 2
-  group duskmoth 3
-  pause half
+wave "Wings and boots"
   group goblin 8
-
-wave "The long road"
-  group skitterling 5
   pause half
-  group goblin 10 with husk 1
+  group bat 7
+
+wave "The mile"
+  group skitterling 7 with skitterling 1 enhanced
+  pause reach
+  group bat 8
+
+wave "Out of the water"
+  group mongoose 6 from lake
+  pause half
+  group goblin 3 enhanced
 
 wave "A breath"
   breather 22
-  group goblin 6 space 44
-  pause long
-  group duskmoth 2
+  group bat 8 space 40
 
-wave "Elites"
-  group gloamling 4 enhanced
+wave "Night bats"                # the enhanced form
+  group bat 3 enhanced
   pause reach
-  group goblin 10 with thornboar 1
-  pause half
-  group husk 2
+  group mongoose 7 with mongoose 1 enhanced
 
-wave "The mob"                   # signature: three crowds, overlapping
-  group goblin 12
+wave "The whole sky"             # signature
+  group bat 10
   pause half
-  group goblin 12
-  pause half
-  group goblin 12
+  group goblin 10 with goblin 2 enhanced
   pause reach
-  group thornboar 3
+  group bat 4 enhanced

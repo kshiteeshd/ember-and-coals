@@ -6,7 +6,7 @@
 //     duty (how far it is from its post).
 //   Choice: every move it knows gets a score from those needs; the best wins, but the move in hand
 //     keeps a 15% edge while it is committed, so it doesn't dither. Casts happen at once.
-// The body (running, holding, blows) is in heroes.cpp. Design: docs/PLAN_HEROES_AND_HITS.md §3.
+// The body (running, holding, blows) is in heroes.cpp. Design: docs/archive/PLAN_HEROES_AND_HITS_2026-12-18.md §3.
 #include "game/heroes/heroes.h"
 #include "game/fx/particles.h"
 #include "game/world/map.h"
