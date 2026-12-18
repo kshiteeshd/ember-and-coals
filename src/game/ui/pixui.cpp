@@ -1,4 +1,5 @@
 #include "game/ui/pixui.h"
+#include "game/sound.h"
 #include "game/ui/theme.h"
 #include "raymath.h"
 #include <algorithm>
@@ -236,7 +237,9 @@ bool plateButton(Rectangle r, const char* label, Wood w, bool enabled, int size,
     const Color tc = !enabled ? Color{ 150, 136, 122, 255 } : a > 0.5f ? Color{ 255, 236, 190, 255 } : Color{ 250, 238, 216, 255 };
     pui::label(label, cx, cy, size, tc, 1);
   } else if (g != GLYPHS) carve(g, cx, cy, enabled ? a * 0.9f : 0);
-  return hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  const bool clicked = hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  if (clicked) { if (w == EMBER) sound::play("ui_confirm", 0.9f); else sound::playVar("ui_click", 3, 0.9f); }
+  return clicked;
 }
 
 // ---------------------------------------------------------------- shield

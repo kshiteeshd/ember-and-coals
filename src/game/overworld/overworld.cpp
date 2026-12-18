@@ -517,11 +517,11 @@ int Overworld::frame(float dt, bool input) {
   Vector2 m = GetMousePosition();
   // the camera: fully out to start; Ctrl + wheel zooms in up to two whole-pixel steps, about the
   // cursor; the wheel, a drag, the keys and the strip below pan
-  const float base = std::max(1.0f, std::floor(SH / MAP_H));
+  const float base = std::max(1.0f, SH / MAP_H);   // fills the height (whole pixels left bars at 1080p)
   // the wheel rolls the map along the road; with Ctrl held it zooms
   const bool zoomKey = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
   const float wheelRaw = input ? GetMouseWheelMove() : 0;
-  if (wheelRaw != 0 && !zoomKey) { scrollX -= wheelRaw * 140 / std::max(1.0f, scale) * 2; vel = 0; }
+  if (wheelRaw != 0 && !zoomKey) vel = std::clamp(vel - wheelRaw * 520, -1400.0f, 1400.0f);   // a push that glides and eases out (the drag's own friction)
   const float wheel = zoomKey ? wheelRaw : 0;
   if (wheel != 0) {
     const float oldScale = base + zoomStep, ax = scrollX + m.x / oldScale, ay = (m.y - offY) / oldScale;

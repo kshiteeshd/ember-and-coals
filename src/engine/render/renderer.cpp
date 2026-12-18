@@ -5,6 +5,8 @@
 #include "rlgl.h"
 #include <algorithm>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <cstdlib>
 
 namespace ew {
@@ -37,11 +39,20 @@ static Shader loadFs(const char* body) {
   return LoadShaderFromMemory(nullptr, src.c_str());
 }
 
-static void setF(Shader& s, const char* n, float v) { SetShaderValue(s, GetShaderLocation(s, n), &v, SHADER_UNIFORM_FLOAT); }
-static void setV2(Shader& s, const char* n, Vector2 v) { SetShaderValue(s, GetShaderLocation(s, n), &v, SHADER_UNIFORM_VEC2); }
-static void setV3(Shader& s, const char* n, Vector3 v) { SetShaderValue(s, GetShaderLocation(s, n), &v, SHADER_UNIFORM_VEC3); }
+static thread_local std::unordered_map<unsigned long long, int> locCache;
+static int locOf(Shader& s, const char* n) {
+  const auto key = ((unsigned long long)(unsigned)s.id << 32) ^ std::hash<std::string_view>{}(n);
+  auto it = locCache.find(key);
+  if (it != locCache.end()) return it->second;
+  const int loc = GetShaderLocation(s, n);
+  locCache[key] = loc;
+  return loc;
+}
+static void setF(Shader& s, const char* n, float v) { SetShaderValue(s, locOf(s, n), &v, SHADER_UNIFORM_FLOAT); }
+static void setV2(Shader& s, const char* n, Vector2 v) { SetShaderValue(s, locOf(s, n), &v, SHADER_UNIFORM_VEC2); }
+static void setV3(Shader& s, const char* n, Vector3 v) { SetShaderValue(s, locOf(s, n), &v, SHADER_UNIFORM_VEC3); }
 static void setC(Shader& s, const char* n, Col c) { setV3(s, n, toVec3(c)); }
-static void setT(Shader& s, const char* n, Texture2D t) { SetShaderValueTexture(s, GetShaderLocation(s, n), t); }
+static void setT(Shader& s, const char* n, Texture2D t) { SetShaderValueTexture(s, locOf(s, n), t); }
 
 // Depth range covered by the depth buffer, in ground y (world px).
 static constexpr float Y_NEAR = 12000, Y_FAR = -4000;
@@ -257,7 +268,8 @@ void Renderer::scenePass(bool normalPass) {
     };
     // The surroundings first (no depth write: the play area's ground, painted finer and feathered
     // at its edge, lies over them), then the play area.
-    if (groundLayer->outerAlbedo.id && !std::getenv("EW_NOOUTER")) {
+    static const bool noOuter = std::getenv("EW_NOOUTER") != nullptr;
+    if (groundLayer->outerAlbedo.id && !noOuter) {
       rlDisableDepthMask();
       groundQuad(normalPass ? groundLayer->outerNormal : groundLayer->outerAlbedo, groundLayer->outer);
       rlEnableDepthMask();
@@ -266,6 +278,7 @@ void Renderer::scenePass(bool normalPass) {
     Texture2D g = normalPass ? groundLayer->normal : groundLayer->albedo;
     const Rectangle& r = groundLayer->world;
     float zt = zAtY(r.y), zb = zAtY(r.y + r.height);
+    if (g.id) {   // id 0 = nothing painted yet (load reveal's plain stage): skip the white quad
     rlSetTexture(g.id);
     rlBegin(RL_QUADS);
     rlColor4ub(255, 255, 255, 255);
@@ -277,12 +290,14 @@ void Renderer::scenePass(bool normalPass) {
     rlEnd();
     rlSetTexture(0);
     rlDrawRenderBatchActive();
+    }
     if (groundLayer->grass) {
       float d0 = Y_FAR * depthPerY + depthBias, dr = (Y_NEAR - Y_FAR) * depthPerY;
       groundLayer->grass->draw(normalPass, time, groundLayer->wind, { depthPerY, depthBias, d0, dr });
     }
     if (groundLayer->meadow) groundLayer->meadow->composite(normalPass, { depthPerY, depthBias, Y_FAR * depthPerY + depthBias, (Y_NEAR - Y_FAR) * depthPerY }, groundLayer->world);
-    if (groundLayer->tufts && !std::getenv("EW_NOTUFT")) {
+    static const bool noTuft = std::getenv("EW_NOTUFT") != nullptr;
+    if (groundLayer->tufts && !noTuft) {
       float d0 = Y_FAR * depthPerY + depthBias, dr = (Y_NEAR - Y_FAR) * depthPerY;
       groundLayer->tufts->draw(normalPass, time, groundLayer->wind, { depthPerY, depthBias, d0, dr }, normalPass ? atlas.normal : atlas.albedo);
     }
@@ -662,12 +677,12 @@ void Renderer::end() {
     setF(shComp, "outline", pix ? 0.0f : env.cel ? 0.85f : 0.35f);   // pixel art bakes its own outlines
     setF(shComp, "outlinePx", pix ? 1.0f : std::max(1.2f, cam.zoom * 0.9f));
     { static const char* aoE = std::getenv("EW_AO"); setF(shComp, "aoAmt", aoE ? (float)std::atof(aoE) : env.ao); } setF(shComp, "haze", env.hazeAmt);
-    { Vector4 pr = { env.playRect.x, env.playRect.y, env.playRect.width, env.playRect.height }; SetShaderValue(shComp, GetShaderLocation(shComp, "playRect"), &pr, SHADER_UNIFORM_VEC4); }
-    setF(shComp, "fogAmt", std::getenv("EW_NOFOG") ? 0.0f : env.fog);
+    { Vector4 pr = { env.playRect.x, env.playRect.y, env.playRect.width, env.playRect.height }; SetShaderValue(shComp, locOf(shComp, "playRect"), &pr, SHADER_UNIFORM_VEC4); }
+    { static const bool noFog = std::getenv("EW_NOFOG") != nullptr; setF(shComp, "fogAmt", noFog ? 0.0f : env.fog); }
     {
       int wc = env.reflections ? std::min(env.waterCount, 32) : 0;
-      SetShaderValue(shComp, GetShaderLocation(shComp, "waterCount"), &wc, SHADER_UNIFORM_INT);
-      if (wc > 0) SetShaderValueV(shComp, GetShaderLocation(shComp, "water"), env.water, SHADER_UNIFORM_VEC4, wc);
+      SetShaderValue(shComp, locOf(shComp, "waterCount"), &wc, SHADER_UNIFORM_INT);
+      if (wc > 0) SetShaderValueV(shComp, locOf(shComp, "water"), env.water, SHADER_UNIFORM_VEC4, wc);
       setF(shComp, "wetness", env.wetness);
     }
     setT(shComp, "normalTex", rtNormal.texture); setT(shComp, "lightTex", rtLight.texture);
@@ -676,15 +691,18 @@ void Renderer::end() {
     EndShaderMode();
     EndTextureMode();
 
-    // Bloom: bright pass to quarter screen res, wide blur.
-    Vector2 bres = { (float)rtBloomA.texture.width, (float)rtBloomA.texture.height };
-    BeginTextureMode(rtBloomA);
-    BeginShaderMode(shBright);
-    setV2(shBright, "res", bres); setF(shBright, "threshold", pix ? std::max(1.05f, env.bloomThreshold + 0.3f) : env.bloomThreshold);   // pixel art: only real light sources bloom
-    fullscreen(rtBloomA, shBright, rtComp.texture);
-    EndShaderMode();
-    EndTextureMode();
-    blurInto(rtBloomA, rtBloomB, 2);
+    // Bloom: bright pass to quarter screen res, wide blur (skipped entirely at bloom 0;
+    // the grade pass samples the stale target multiplied by env.bloom anyway).
+    if (env.bloom > 0.001f) {
+      Vector2 bres = { (float)rtBloomA.texture.width, (float)rtBloomA.texture.height };
+      BeginTextureMode(rtBloomA);
+      BeginShaderMode(shBright);
+      setV2(shBright, "res", bres); setF(shBright, "threshold", pix ? std::max(1.05f, env.bloomThreshold + 0.3f) : env.bloomThreshold);   // pixel art: only real light sources bloom
+      fullscreen(rtBloomA, shBright, rtComp.texture);
+      EndShaderMode();
+      EndTextureMode();
+      blurInto(rtBloomA, rtBloomB, 2);
+    }
 
     // Tilt-shift source: half-res blurred copy of the frame.
     if (env.tilt > 0) {

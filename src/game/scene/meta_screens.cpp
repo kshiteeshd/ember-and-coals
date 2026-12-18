@@ -2,6 +2,7 @@
 // Hall (top right) and the Enemy Encyclopedia (bottom right). Each stands on the map, blurred
 // behind it, and is built from the pixel UI kit (game/ui/pixui.h).
 #include "game/meta/meta.h"
+#include "game/sound.h"
 #include "game/meta/bestiary.h"
 #include "game/scene/world_scene.h"
 #include "game/towers/roster.h"
@@ -16,7 +17,6 @@
 namespace ew {
 
 namespace {
-const Color INK = { 62, 38, 24, 255 }, INK_FAINT = { 128, 98, 68, 255 };
 const Color GEM_TXT = { 170, 226, 255, 255 };
 
 /** Text wrapped to `w`; returns the y below the last line. */
@@ -42,20 +42,6 @@ void gemCount(float right, float cy) {   // centred on cy
   pui::label(g, right, cy, 30, GEM_TXT, 2);
 }
 
-/** A tip on a walnut plate beside a point: a title, a line, and a status line. */
-void tip(float ax, float ay, float minX, float maxX, const char* title, const char* body, const char* status, Color statusC, int cost) {
-  const float w = 450, h = 156;
-  float x = ax + 34;
-  if (x + w > maxX) x = ax - 34 - w;
-  x = std::max(minX, x);
-  const float y = std::round(ay - h / 2);
-  pui::plate({ x, y, w, h }, pui::WALNUT);
-  ui::text(title, x + 22, y + 14, 20, ui::GILT);
-  wrap(body, x + 22, y + 50, w - 44, 20, ui::CREAM, true, 28);
-  float sx = x + 22;
-  if (cost > 0) { pui::gem(sx + 12, y + h - 30); sx += 32; ui::text(TextFormat("%d", cost), sx, y + h - 44, 20, GEM_TXT); sx += ui::measure(TextFormat("%d", cost), 20).x + 16; }
-  ui::text(status, sx, y + h - 44, 20, statusC);
-}
 /** A smooth button for the sheets: a filled rounded body with a lit top edge (lifts and brightens
  *  under the hand), its word in the pixel type, and a price after a thin divider (cost 0: none). */
 bool pill(Rectangle r, const char* word, int cost, bool enabled, Color fill) {
@@ -85,6 +71,125 @@ bool pill(Rectangle r, const char* word, int cost, bool enabled, Color fill) {
   }
   ui::setFace(f);
   return hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+}
+
+/** A row of choices as one rounded track, the chosen one filled. Returns the one clicked (or cur). */
+int segmented(Rectangle r, const char* const* opt, int n, int cur) {
+  const Vector2 m = GetMousePosition();
+  DrawRectangleRounded(r, 0.5f, 8, Fade(ui::CREAM, 0.06f));
+  DrawRectangleRoundedLinesEx(r, 0.5f, 8, 1.0f, Fade(ui::CREAM, 0.12f));
+  const float w = r.width / n;
+  int out = cur;
+  for (int k = 0; k < n; k++) {
+    const Rectangle c = { r.x + k * w, r.y, w, r.height };
+    const bool hot = CheckCollisionPointRec(m, c), on = k == cur;
+    if (hot) ui::markConsumed();
+    if (on) DrawRectangleRounded({ c.x + 3, c.y + 3, c.width - 6, c.height - 6 }, 0.5f, 8, ui::tone({ 168, 72, 36, 255 }, { 96, 66, 160, 255 }));
+    else if (hot) DrawRectangleRounded({ c.x + 3, c.y + 3, c.width - 6, c.height - 6 }, 0.5f, 8, Fade(ui::CREAM, 0.08f));
+    ui::text(opt[k], c.x + c.width / 2, c.y + c.height / 2 - 9, 16, on ? Color{ 255, 246, 230, 255 } : Fade(ui::CREAM, hot ? 0.9f : 0.6f), 1);
+    if (hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && !on) { out = k; sound::playVar("ui_click", 3, 0.9f); }
+  }
+  return out;
+}
+
+// ---- the sheets' shared parts (the Hero Hall, Tower Upgrades, the Enemy Encyclopedia)
+void pixelText(const char* t, float x, float cy, int size, Color c, int align) { const int f = ui::face(); ui::setFace(-1); pui::label(t, x, cy, size, c, align); ui::setFace(f); }
+
+/** The veil and the top line: back (left), the sheet's name (centre), the gems or `right` (right).
+ *  Returns true when back is clicked. */
+bool sheetTop(const char* title, float t, const char* right = nullptr) {
+  const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  DrawRectangle(0, 0, (int)SW, (int)SH, ui::tone({ 10, 8, 12, 150 }, { 8, 8, 16, 160 }));
+  const float topY = pui::snap(SH * 0.075f);
+  const bool back = pui::iconButton({ pui::snap(SW * 0.05f), topY }, pui::G_LEFT, false, t);
+  pixelText(title, SW / 2, topY, 20, Fade(ui::GILT, 0.9f), 1);
+  if (right) pixelText(right, SW * 0.95f, topY, 20, Fade(ui::CREAM, 0.8f), 2);
+  else gemCount(SW * 0.95f, topY);
+  return back;
+}
+
+/** A stat: its name, a plain thick bar on a 1-100 scale (base in `c`, then gilt up to `now`), the number. */
+void statBar(const char* name, float x, float right, float y, float base, float now, Color c) {
+  const int p = pui::P();
+  const float bx = x + 130, bw = right - x - 130 - 56, bh = 3.0f * p;
+  pixelText(name, x, y, 20, Fade(ui::CREAM, 0.6f), 0);
+  if (base < 0) { DrawRectangle((int)bx, (int)pui::snap(y - bh / 2), (int)bw, (int)bh, Fade(ui::CREAM, 0.08f)); pixelText("-", right, y, 20, ui::DIM, 2); return; }   // unknown
+  const float b0 = std::clamp(base, 0.0f, 100.0f), b1 = std::clamp(std::max(b0, now), 0.0f, 100.0f), top = pui::snap(y - bh / 2);
+  DrawRectangle((int)bx, (int)top, (int)bw, (int)bh, Fade(ui::CREAM, 0.08f));
+  DrawRectangle((int)bx, (int)top, (int)pui::snap(bw * b0 / 100), (int)bh, c);
+  if (b1 > b0) DrawRectangle((int)(bx + pui::snap(bw * b0 / 100)), (int)top, (int)pui::snap(bw * (b1 - b0) / 100), (int)bh, ui::GILT);
+  pixelText(TextFormat("%d", (int)std::lround(b1)), right, y, 20, Fade(ui::CREAM, 0.85f), 2);
+}
+
+/** Lines `s` takes wrapped to `w` at `size`. */
+int lineCount(const char* s, float w, int size) {
+  int n = 1; std::string line, word;
+  for (const char* q = s;; q++) {
+    if (*q && *q != ' ') { word += *q; continue; }
+    const std::string t = line.empty() ? word : line + " " + word;
+    if (!line.empty() && ui::measure(t.c_str(), size).x > w) { n++; line = word; } else line = t;
+    word.clear();
+    if (!*q) break;
+  }
+  return n;
+}
+
+/** The glass box the sheets put their words in. */
+void glass(Rectangle r) {
+  DrawRectangleRounded(r, 0.06f, 8, ui::tone({ 16, 11, 14, 190 }, { 12, 10, 22, 200 }));
+  DrawRectangleRoundedLinesEx(r, 0.06f, 8, 1.0f, Fade(ui::GILT, 0.22f));
+}
+
+/** Choosing among several: small round portraits in rows of `perRow` centred on `cx`; `draw(k, c, r)`
+ *  paints one inside its circle. Returns the one clicked (-1 none). */
+template <class F> int portraits(int n, int cur, float cx, float y, int perRow, float r, float gap, F draw, const bool* lit = nullptr) {
+  const Vector2 m = GetMousePosition();
+  int out = -1;
+  for (int k = 0; k < n; k++) {
+    const int row = k / perRow, inRow = std::min(perRow, n - row * perRow);
+    const Vector2 c = { std::round(cx + (k % perRow - (inRow - 1) / 2.0f) * gap), std::round(y + row * gap) };
+    const bool hot = CheckCollisionPointCircle(m, c, r + 4), on = k == cur;
+    if (hot) { ui::markConsumed(); if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) out = k; }
+    DrawCircleV(c, r, ui::tone({ 20, 15, 16, 220 }, { 16, 14, 26, 225 }));
+    BeginScissorMode((int)(c.x - r), (int)(c.y - r), (int)(2 * r), (int)(2 * r));
+    draw(k, c, r);
+    EndScissorMode();
+    DrawRing(c, r, r + (on ? 3.0f : 1.5f), 0, 360, 48, on ? ui::GILT : hot ? Fade(ui::CREAM, 0.6f) : Fade(ui::CREAM, lit && !lit[k] ? 0.08f : 0.18f));
+  }
+  return out;
+}
+
+/** Five upgrades on a track from `rx` to `rr` at `y`: bought ones lit in `tint`, the one under the
+ *  hand (else the next) described below with the button that buys the next. Returns true when the
+ *  button is clicked. `y` is moved below it. */
+template <class Step> bool upgradeTrack(float rx, float rr, float& y, int up, bool open, Color tint, Step step, float t) {
+  static const char* ROMAN[UP_STEPS] = { "I", "II", "III", "IV", "V" };
+  const int p = pui::P();
+  const Vector2 m = GetMousePosition();
+  pixelText("UPGRADES", rx, y, 20, Fade(ui::CREAM, 0.6f), 0);
+  y += 42;
+  const float x0 = rx + 7.0f * p, x1 = rr - 7.0f * p, st = (x1 - x0) / (UP_STEPS - 1);
+  DrawRectangle((int)x0, (int)(y - p / 2), (int)(x1 - x0), std::max(1, p), Fade(ui::CREAM, 0.12f));
+  if (up > 1) DrawRectangle((int)x0, (int)(y - p / 2), (int)(st * (up - 1)), std::max(1, p), tint);
+  int show = std::min(up, UP_STEPS - 1);
+  for (int s = 0; s < UP_STEPS; s++) {
+    const Vector2 c = { pui::snap(x0 + s * st), pui::snap(y) };
+    const bool over = CheckCollisionPointCircle(m, c, 22);
+    if (over) { show = s; ui::markConsumed(); }
+    pui::node(c, s < up ? 2 : s == up && open ? 1 : 0, tint, over ? 1.0f : 0.0f, t);
+    pixelText(ROMAN[s], c.x, c.y + 40, 20, s < up ? ui::GILT : Fade(ui::CREAM, 0.5f), 1);
+  }
+  y += 80;
+  const UpStep& sh = step(show);
+  ui::text(sh.name, rx, y, 20, show < up ? ui::GILT : ui::CREAM);
+  if (show < up) pixelText("OWNED", rx + ui::measure(sh.name, 20).x + 16, y + 12, 20, Fade(ui::GILT, 0.8f), 0);
+  wrap(sh.blurb, rx, y + 30, rr - rx - 260, 16, Fade(ui::CREAM, 0.7f), false, 22);
+  const Rectangle b = { rr - 230, y - 4, 230, 52 };
+  bool buy = false;
+  if (up >= UP_STEPS) pixelText("ALL UPGRADES", rr, y + 22, 20, ui::GILT, 2);
+  else buy = pill(b, "UPGRADE", step(up).gems, open, ui::tone({ 168, 72, 36, 255 }, { 96, 66, 160, 255 }));
+  y += 60;
+  return buy;
 }
 }   // namespace
 
@@ -135,79 +240,134 @@ Rectangle WorldScene::sheet(const char* title, bool& back) {
 
 void WorldScene::note(const std::string& s) { sheetMsg = s; sheetMsgT = 2.6f; }
 
-// ---------------------------------------------------------------- tower upgrades
-// A table: five towers a page, their upgrades L1 (bottom) to L5 (top) on an iron stem above each
-// tower's tile. Point at a step to read it; click the next one to buy it.
-void WorldScene::drawUpgrades() {
-  bool back = false;
-  const Rectangle F = sheet("TOWER UPGRADES", back);
-  if (back) { upgradesOpen = false; return; }
-  Meta& g = meta();
-  const int p = pui::P();
-  const Vector2 m = GetMousePosition();
-  const bool click = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
-  const int pages = (TOWER_TYPES + 4) / 5;
-  upPage = std::clamp(upPage, 0, pages - 1);
-  const float left = F.x + 230, right = F.x + F.width - 150, colW = (right - left) / 5;   // the table centred: labels and arrows on the left, the same margin on the right
-  const float tileS = 102, nodeTop = F.y + 160, nodeBot = F.y + F.height - tileS - 170, stepY = (nodeBot - nodeTop) / (UP_STEPS - 1);
-  for (int s = 0; s < UP_STEPS; s++) {   // the rows: L1..L5 and a dotted line across
-    const float y = pui::snap(nodeBot - s * stepY);
-    pui::label(TextFormat("L%d", s + 1), left - 30, y, 30, { 214, 196, 166, 255 }, 2);
-    for (float x = left; x < right; x += 4 * p) DrawRectangle((int)pui::snap(x), (int)y, p, p, { 255, 236, 200, 26 });
+// ---------------------------------------------------------------- settings
+// The same sheet: back, the word, and two columns of glass boxes (picture and comfort on the left,
+// sound and loading on the right); each row its name and its choices as one rounded track.
+void WorldScene::drawSettings() {
+  const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  DrawRectangle(0, 0, (int)SW, (int)SH, ui::tone({ 10, 8, 12, 110 }, { 8, 8, 16, 120 }));   // over a busy scene: a little darker than the sheets
+  if (sheetTop("SETTINGS", uiT, "")) { settingsOpen = false; return; }
+  const float rowH = 52, segH = 36;
+  // one box: its title over it, rows inside; each row returns the choice clicked
+  struct Box { float x, w, y; };
+  auto boxAt = [&](float x, float w, float& y, const char* title, int rows) {
+    pixelText(title, x, y, 20, Fade(ui::CREAM, 0.6f), 0);
+    y += 26;
+    const Rectangle b = { x, y, w, 16 + rows * rowH };
+    glass(b);
+    Box bx = { x, w, y + 8 };
+    y = b.y + b.height + 34;
+    return bx;
+  };
+  auto row = [&](Box& b, const char* name, const char* const* opt, int n, int cur) {
+    const float cy = b.y + rowH / 2;
+    ui::text(name, b.x + 24, cy - 11, 20, ui::CREAM);
+    float ow = 70;   // every choice as wide as the longest, with room
+    for (int k = 0; k < n; k++) ow = std::max(ow, ui::measure(opt[k], 16).x + 36);
+    const float sw = ow * n;
+    const int out = segmented({ b.x + b.w - 20 - sw, std::round(cy - segH / 2), sw, segH }, opt, n, cur);
+    b.y += rowH;
+    return out;
+  };
+  static const char* ONOFF[] = { "Off", "On" };
+  const float lx = std::round(SW * 0.08f), rx = std::round(SW * 0.52f), cw = std::round(SW * 0.40f);
+  float ly = std::round(SH * 0.18f), ry = ly;
+  {
+    Box b = boxAt(lx, cw, ly, "DISPLAY", 2);
+    static const char* DM[] = { "Window", "Fullscreen" };
+    const int cur = gfx.fullscreen ? 1 : 0, n = row(b, "Screen", DM, 2, cur);
+    if (n != cur) { gfx.fullscreen = n == 1; app.setFullscreen(gfx.fullscreen); gfx.save("settings.cfg"); }
+    static const char* PRE[] = { "Low", "Medium", "High" };
+    const int sel = gfx.preset <= 2 ? gfx.preset : -1, ns = row(b, "Quality", PRE, 3, sel);
+    if (ns != sel) { const int og = gfx.grass, os = gfx.surroundings; gfx.applyPreset(ns); applyGfx(og != gfx.grass || os != gfx.surroundings); }
   }
-  int hovT = -1, hovS = -1;
-  for (int c = 0; c < 5; c++) {
-    const int t = upPage * 5 + c;
-    if (t >= TOWER_TYPES) break;
-    const TowerInfo& ti = towerInfo(t);
-    const float x = pui::snap(left + colW * (c + 0.5f));
-    const int up = g.towerUp[t];
-    // the stem: iron, lit in the tower's colour as far as bought
-    DrawRectangle((int)x - p, (int)nodeTop, 2 * p, (int)(nodeBot - nodeTop), { 30, 28, 34, 255 });
-    if (up > 1) DrawRectangle((int)x - p, (int)(nodeBot - (up - 1) * stepY), 2 * p, (int)((up - 1) * stepY), ti.tint);
-    for (int s = 0; s < UP_STEPS; s++) {
-      const Vector2 c0 = { x, nodeBot - s * stepY };
-      const bool over = Vector2Distance(m, c0) < 8 * p;
-      if (over) { hovT = t; hovS = s; ui::markConsumed(); }
-      const int state = s < up ? 2 : s == up && ti.built ? 1 : 0;
-      pui::node(c0, state, ti.tint, over ? 1.0f : 0.0f, uiT);
-      if (state == 1) {   // the next step shows its price beside it
-        const char* pc = TextFormat("%d", towerStep(t, s).gems);
-        pui::gem(c0.x + 9 * p + 10, c0.y);
-        ui::text(pc, c0.x + 9 * p + 24, c0.y - 13, 20, g.gems >= towerStep(t, s).gems ? GEM_TXT : Color{ 220, 160, 150, 255 });
-      }
-      if (over && click) {
-        const UpStep& st = towerStep(t, s);
-        if (!ti.built) note(TextFormat("The %s arrives at level %d", ti.name, ti.unlock));
-        else if (s < up) note("Already yours");
-        else if (s > up) note(TextFormat("Buy L%d first", up + 1));
-        else if (g.gems < st.gems) note("Not enough gems: win levels and their flames");
-        else { g.gems -= st.gems; g.towerUp[t]++; saveProgress(); }
-      }
+  {
+    Box b = boxAt(lx, cw, ly, "COMFORT", 4);
+    static const char* PART[] = { "Off", "Reduced", "Full" };
+    const int np = row(b, "Particles", PART, 3, gfx.particles);
+    if (np != gfx.particles) { gfx.particles = np; gfx.preset = GfxSettings::Custom; applyGfx(false); }
+    struct T { const char* n; bool* v; };
+    const T ts[] = { { "Weather", &gfx.weather }, { "Day and night", &gfx.timeOfDay }, { "Soft focus at the edges", &gfx.tilt } };
+    for (const T& t : ts) {
+      const int cur = *t.v ? 1 : 0, n = row(b, t.n, ONOFF, 2, cur);
+      if (n != cur) { *t.v = n == 1; gfx.preset = GfxSettings::Custom; applyGfx(false); }
     }
-    // the tower's tile
-    const Rectangle tile = { pui::snap(x - tileS / 2), pui::snap(nodeBot + 44), tileS, tileS };
-    DrawEllipse((int)x, (int)(tile.y + tileS - 10), tileS * 0.34f, 7, { 0, 0, 0, 70 });   // just a soft shadow under the tower, no box
-    towerPicture(t, { tile.x, tile.y - 4, tileS, tileS }, ti.built);
-    if (!ti.built) pui::glyph(pui::G_LOCK, tile.x + tileS - 14, tile.y + 16, { 210, 196, 176, 220 }, 2);
-    ui::text(ti.name, x, tile.y + tileS + 10, 20, ti.built ? ui::CREAM : Color{ 176, 164, 150, 255 }, 1);
-    if (!ti.built) ui::text(TextFormat("Level %d", ti.unlock), x, tile.y + tileS + 38, 20, { 156, 142, 128, 255 }, 1);
-    if (!ti.built) DrawRectangle((int)(x - colW / 2 + 6), (int)nodeTop - 12 * p, (int)colW - 12, (int)(nodeBot - nodeTop) + 24 * p, { 12, 8, 8, 90 });   // closed: shaded
   }
-  // pages
-  if (pages > 1) {
-    const float my = pui::snap((nodeTop + nodeBot) / 2 - 30);
-    if (pui::plateButton({ F.x + 30, my, 60, 60 }, nullptr, pui::OAK, upPage > 0, 20, pui::G_LEFT) || (IsKeyPressed(KEY_LEFT) && upPage > 0)) upPage--;
-    if (pui::plateButton({ F.x + F.width - 90, my, 60, 60 }, nullptr, pui::OAK, upPage < pages - 1, 20, pui::G_RIGHT) || (IsKeyPressed(KEY_RIGHT) && upPage < pages - 1)) upPage++;
-    for (int i = 0; i < pages; i++) DrawRectangle((int)pui::snap(F.x + F.width / 2 - (pages * 9 - 5) * p / 2.0f + i * 9 * p), (int)pui::snap(F.y + 62), 4 * p, 4 * p, i == upPage ? ui::GILT : Color{ 90, 76, 66, 255 });
+  {
+    Box b = boxAt(rx, cw, ry, "SOUND", 3);
+    static const char* VOL[] = { "Off", "Soft", "Medium", "Full" };
+    const int nm = row(b, "Music", VOL, 4, gfx.musicVol);
+    const int ne = row(b, "Nature", VOL, 4, gfx.fxVol);
+    const int nf = row(b, "Effects", VOL, 4, gfx.sfxVol);
+    if (nm != gfx.musicVol || ne != gfx.fxVol || nf != gfx.sfxVol) {
+      const bool sfxChanged = nf != gfx.sfxVol;
+      gfx.musicVol = nm; gfx.fxVol = ne; gfx.sfxVol = nf; gfx.save("settings.cfg");
+      sound::setVolumes(GfxSettings::level(nm), GfxSettings::level(ne), GfxSettings::level(nf));
+      if (sfxChanged) sound::play("test_sfx", 0.9f, 0, 1.0f, 0.0f);
+    }
   }
-  if (hovT >= 0) {   // what the step gives
-    const TowerInfo& ti = towerInfo(hovT);
-    const UpStep& st = towerStep(hovT, hovS);
-    const int up = g.towerUp[hovT];
-    const char* status = !ti.built ? TextFormat("Arrives at level %d", ti.unlock) : hovS < up ? "Bought" : hovS > up ? TextFormat("Buy L%d first", up + 1) : g.gems >= st.gems ? "Click to buy" : "Not enough gems";
-    const Color sc = hovS < up ? Color{ 150, 220, 120, 255 } : hovS == up && ti.built && g.gems >= st.gems ? ui::GILT : Color{ 200, 160, 140, 255 };
-    tip(pui::snap(left + colW * (hovT % 5 + 0.5f)), nodeBot - hovS * stepY, F.x + 20, F.x + F.width - 20, TextFormat("L%d  %s", hovS + 1, st.name), st.blurb, status, sc, hovS >= up ? st.gems : 0);
+  {
+    Box b = boxAt(rx, cw, ry, "LOADING", 1);
+    static const char* LM[] = { "Classic", "On-screen" };
+    const int cur = gfx.stagedLoad ? 1 : 0, n = row(b, "Level loading", LM, 2, cur);
+    if (n != cur) { gfx.stagedLoad = n == 1; gfx.save("settings.cfg"); }
+  }
+  ui::text("Quality sets the shadows, reflections, glow, grass and the land around.", rx, ry - 14, 16, ui::DIM);
+}
+
+// ---------------------------------------------------------------- tower upgrades
+// The Hero Hall's sheet for the towers: the tower large on the left with the five to choose from
+// beneath; on the right its name, what it does, and its five upgrades on a track with the button.
+void WorldScene::drawUpgrades() {
+  const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
+  if (sheetTop("TOWER UPGRADES", uiT)) { upgradesOpen = false; return; }
+  Meta& g = meta();
+  upPage = (upPage % TOWER_TYPES + TOWER_TYPES) % TOWER_TYPES;
+  if (IsKeyPressed(KEY_LEFT)) upPage = (upPage + TOWER_TYPES - 1) % TOWER_TYPES;
+  if (IsKeyPressed(KEY_RIGHT)) upPage = (upPage + 1) % TOWER_TYPES;
+  const int t = upPage;
+  const TowerInfo& ti = towerInfo(t);
+  const bool open = ti.built && (UNLOCK_ALL || unlockedLevel >= ti.unlock);
+  const int up = g.towerUp[t];
+  // ---- left: the tower, and the five
+  const float lx = std::round(SW * 0.28f), floorY = std::round(SH * 0.66f);
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawCircleGradient((int)lx, (int)(floorY - SH * 0.18f), SH * 0.32f, { (unsigned char)(ti.tint.r / 4), (unsigned char)(ti.tint.g / 4), (unsigned char)(ti.tint.b / 4), 255 }, { 0, 0, 0, 255 });
+  EndBlendMode();
+  DrawEllipse((int)lx, (int)floorY, SH * 0.13f, SH * 0.028f, { 0, 0, 0, 90 });
+  const float ps = std::round(SH * 0.40f);
+  towerPicture(t, { lx - ps / 2, floorY + 8 - ps, ps, ps }, open);
+  const int pick = portraits(TOWER_TYPES, t, lx, std::round(SH * 0.83f), TOWER_TYPES, 30, 84, [&](int k, Vector2 c, float r) {
+    towerPicture(k, { c.x - r * 0.9f, c.y - r * 0.95f, r * 1.8f, r * 1.8f }, towerInfo(k).built);
+  });
+  if (pick >= 0) upPage = pick;
+  // ---- right: what it is
+  const float rx = std::round(SW * 0.52f), rw = std::round(SW * 0.40f), rr = rx + rw;
+  float y = std::round(SH * 0.19f);
+  pixelText(ti.name, rx, y, 60, ui::CREAM, 0);
+  y += 50;
+  ui::text(ti.role, rx, y, 20, ti.tint);
+  if (!open) pixelText(TextFormat("ARRIVES AT LEVEL %d", ti.unlock), rr, y + 12, 20, ui::DIM, 2);
+  y += 62;
+  {   // one box: what only it does, then what it is
+    const float tw = rw - 48;
+    std::string blurb = ti.blurb;
+    for (char& ch : blurb) if (ch == '|') ch = ' ';   // the cards' line break
+    const Rectangle box = { rx, y, rw, std::round(22 + 34 + lineCount(blurb.c_str(), tw, 16) * 22.0f + 22) };
+    glass(box);
+    ui::text(ti.verb, rx + 24, box.y + 22, 20, ti.tint);
+    ui::text(TextFormat("%d embers", ti.cost), rr - 24, box.y + 25, 16, ui::DIM, 2);
+    wrap(blurb.c_str(), rx + 24, box.y + 56, tw, 16, Fade(ui::CREAM, 0.8f), false, 22);
+    y = box.y + box.height + 30;
+  }
+  if (upgradeTrack(rx, rr, y, up, open, ti.tint, [&](int s2) -> const UpStep& { return towerStep(t, s2); }, uiT)) {
+    const UpStep& st = towerStep(t, up);
+    if (g.gems < st.gems) note("Not enough gems: win levels and their flames");
+    else { g.gems -= st.gems; g.towerUp[t]++; saveProgress(); note(TextFormat("%s: %s", ti.name, st.name)); }
+  }
+  if (sheetMsgT > 0) {
+    sheetMsgT -= GetFrameTime();
+    ui::text(sheetMsg.c_str(), SW / 2, SH - 44, 20, Fade({ 255, 170, 120, 255 }, std::clamp(sheetMsgT, 0.0f, 1.0f)), 1);
   }
 }
 
@@ -222,8 +382,6 @@ void WorldScene::drawHeroes() {
   // box with its way of fighting, its skill and its story, and its five upgrades as a track, the
   // step in view described under it beside the button that buys it.
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  const int p = pui::P();
-  const Vector2 m = GetMousePosition();
   Meta& g = meta();
   heroPage = (heroPage % HEROES + HEROES) % HEROES;
   const int h = heroPage;
@@ -232,13 +390,8 @@ void WorldScene::drawHeroes() {
   const int up = g.heroUp[h];
   if (IsKeyPressed(KEY_LEFT)) heroPage = (h + HEROES - 1) % HEROES;
   if (IsKeyPressed(KEY_RIGHT)) heroPage = (h + 1) % HEROES;
-  auto pixel = [](const char* t, float x, float cy, int size, Color c, int align) { const int f = ui::face(); ui::setFace(-1); pui::label(t, x, cy, size, c, align); ui::setFace(f); };
-  DrawRectangle(0, 0, (int)SW, (int)SH, ui::tone({ 10, 8, 12, 150 }, { 8, 8, 16, 160 }));
-  // ---- the top: back, the screen's name, gems
-  const float topY = pui::snap(SH * 0.075f);
-  if (pui::iconButton({ pui::snap(SW * 0.05f), topY }, pui::G_LEFT, false, uiT)) { heroesOpen = false; return; }
-  pixel("HERO HALL", SW / 2, topY, 20, Fade(ui::GILT, 0.9f), 1);
-  gemCount(SW * 0.95f, topY);
+  auto pixel = pixelText;
+  if (sheetTop("HERO HALL", uiT)) { heroesOpen = false; return; }
   // ---- left: the hero, and the four to choose from
   const float lx = std::round(SW * 0.28f), floorY = std::round(SH * 0.70f);
   {
@@ -251,22 +404,15 @@ void WorldScene::drawHeroes() {
     const Color tint = owned ? WHITE : reached ? Color{ 110, 106, 116, 255 } : Color{ 34, 30, 40, 255 };
     const float ps = std::round(SH * 0.46f);
     heroPicture(h, { lx - ps / 2, floorY + 6 - ps, ps, ps }, 1, frame, tint);
-    // the four, as portraits
-    const float r = 30.0f, gap = 84.0f, ty = std::round(SH * 0.83f);
-    for (int k = 0; k < HEROES; k++) {
-      const Vector2 c = { std::round(lx + (k - (HEROES - 1) / 2.0f) * gap), ty };
-      const bool hot = CheckCollisionPointCircle(m, c, r + 6), on = k == h;
-      if (hot) { ui::markConsumed(); if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) heroPage = k; }
+    // the four, as portraits (a dot under the one you lead)
+    const float pty = std::round(SH * 0.83f);
+    const int pick = portraits(HEROES, h, lx, pty, HEROES, 30, 84, [&](int k, Vector2 c, float r) {
       const HeroDef& e = heroDef(k);
-      DrawCircleV(c, r, ui::tone({ 20, 15, 16, 220 }, { 16, 14, 26, 225 }));
       const bool has = g.has(k), can = e.unlockLevel == 0 || unlockedLevel > e.unlockLevel;
-      BeginScissorMode((int)(c.x - r), (int)(c.y - r), (int)(2 * r), (int)(2 * r));
-      heroPicture(k, { c.x - r * 1.6f, c.y - r * 0.5f - r * 2.2f + r * 1.9f, r * 3.2f, r * 3.2f }, 1, 0, has ? WHITE : can ? Color{ 110, 106, 116, 255 } : Color{ 34, 30, 40, 255 });
-      EndScissorMode();
-      DrawRing(c, r, r + (on ? 3.0f : 1.5f), 0, 360, 48, on ? e.tint : hot ? Fade(ui::CREAM, 0.6f) : Fade(ui::CREAM, 0.18f));
-      if (!has) pui::glyph(pui::G_LOCK, c.x + r * 0.62f, c.y + r * 0.62f, Fade(ui::CREAM, 0.8f), std::max(1, p / 2));
-      if (k == g.hero) DrawCircleV({ c.x, c.y + r + 10 }, 3, ui::GILT);   // the one you lead
-    }
+      heroPicture(k, { c.x - r * 1.6f, c.y - r * 0.8f, r * 3.2f, r * 3.2f }, 1, 0, has ? WHITE : can ? Color{ 110, 106, 116, 255 } : Color{ 34, 30, 40, 255 });
+    });
+    if (pick >= 0) heroPage = pick;
+    DrawCircleV({ std::round(lx + (g.hero - (HEROES - 1) / 2.0f) * 84), pty + 30 + 10 }, 3, ui::GILT);
   }
   // ---- right: who it is
   const float rx = std::round(SW * 0.52f), rw = std::round(SW * 0.40f), rr = rx + rw;
@@ -301,16 +447,7 @@ void WorldScene::drawHeroes() {
       { "HEALTH", 92 * d.hp / maxHp, 92 * d.hp * mul / maxHp }, { "DAMAGE", 92 * dps / maxDps, 92 * dps * mul / maxDps },
       { "REACH", 84 * d.range / maxReach, 84 * d.range / maxReach }, { "PACE", 84 * d.speed / maxPace, 84 * d.speed / maxPace },
     };
-    const float bx = rx + 130, bw = rw - 130 - 56, bh = 3.0f * p;
-    for (const Stat& s : st) {
-      pixel(s.n, rx, y, 20, Fade(ui::CREAM, 0.6f), 0);
-      const float b0 = std::max(3.0f, s.base), b1 = std::max(b0, s.now), top = pui::snap(y - bh / 2);
-      DrawRectangle((int)bx, (int)top, (int)bw, (int)bh, Fade(ui::CREAM, 0.08f));
-      DrawRectangle((int)bx, (int)top, (int)pui::snap(bw * b0 / 100), (int)bh, d.tint);
-      if (b1 > b0) DrawRectangle((int)(bx + pui::snap(bw * b0 / 100)), (int)top, (int)pui::snap(bw * (b1 - b0) / 100), (int)bh, ui::GILT);
-      pixel(TextFormat("%d", (int)std::lround(b1)), rr, y, 20, Fade(ui::CREAM, 0.85f), 2);
-      y += 38;
-    }
+    for (const Stat& s : st) { statBar(s.n, rx, rr, y, s.base, s.now, d.tint); y += 38; }
   }
   y += 10;
   // ---- one glass box: how it fights, its skill, its story
@@ -330,38 +467,11 @@ void WorldScene::drawHeroes() {
     wrap(d.blurb, rx + 24, ty, tw, 16, Fade(ui::CREAM, 0.7f), false, 22);
     y = box.y + box.height + 30;
   }
-  // ---- the upgrades: five steps on a track; the one under the hand (else the next to buy) is
-  // described below it, with the button that buys the next
-  {
-    static const char* ROMAN[UP_STEPS] = { "I", "II", "III", "IV", "V" };
-    pixel("UPGRADES", rx, y, 20, Fade(ui::CREAM, 0.6f), 0);
-    y += 42;
-    const float x0 = rx + 7.0f * p, x1 = rr - 7.0f * p, step = (x1 - x0) / (UP_STEPS - 1);
-    DrawRectangle((int)x0, (int)(y - p / 2), (int)(x1 - x0), std::max(1, p), Fade(ui::CREAM, 0.12f));
-    if (up > 1) DrawRectangle((int)x0, (int)(y - p / 2), (int)(step * (up - 1)), std::max(1, p), d.tint);
-    int show = std::min(up, UP_STEPS - 1);
-    for (int s2 = 0; s2 < UP_STEPS; s2++) {
-      const Vector2 c = { pui::snap(x0 + s2 * step), pui::snap(y) };
-      const bool over = CheckCollisionPointCircle(m, c, 22);
-      if (over) { show = s2; ui::markConsumed(); }
-      pui::node(c, s2 < up ? 2 : s2 == up && owned ? 1 : 0, d.tint, over ? 1.0f : 0.0f, uiT);
-      pixel(ROMAN[s2], c.x, c.y + 40, 20, s2 < up ? ui::GILT : Fade(ui::CREAM, 0.5f), 1);
-    }
-    y += 80;
-    const UpStep& st = heroStep(h, show);
-    ui::text(st.name, rx, y, 20, show < up ? ui::GILT : ui::CREAM);
-    if (show < up) pixel("OWNED", rx + ui::measure(st.name, 20).x + 16, y + 12, 20, Fade(ui::GILT, 0.8f), 0);
-    wrap(st.blurb, rx, y + 30, rw - 260, 16, Fade(ui::CREAM, 0.7f), false, 22);
-    // the button: the next step
-    const Rectangle b = { rr - 230, y - 4, 230, 52 };
-    if (up >= UP_STEPS) pixel("ALL UPGRADES", rr, y + 26, 20, ui::GILT, 2);
-    else {
-      const UpStep& nx = heroStep(h, up);
-      if (pill(b, "UPGRADE", nx.gems, owned, ui::tone({ 168, 72, 36, 255 }, { 96, 66, 160, 255 }))) {
-        if (g.gems < nx.gems) note("Not enough gems: win levels and their flames");
-        else { g.gems -= nx.gems; g.heroUp[h]++; saveProgress(); note(TextFormat("%s: %s", d.name, nx.name)); }
-      }
-    }
+  // ---- the upgrades
+  if (upgradeTrack(rx, rr, y, up, owned, d.tint, [&](int s2) -> const UpStep& { return heroStep(h, s2); }, uiT)) {
+    const UpStep& nx = heroStep(h, up);
+    if (g.gems < nx.gems) note("Not enough gems: win levels and their flames");
+    else { g.gems -= nx.gems; g.heroUp[h]++; saveProgress(); note(TextFormat("%s: %s", d.name, nx.name)); }
   }
   if (sheetMsgT > 0) {   // a short answer to a click (not enough gems...)
     sheetMsgT -= GetFrameTime();
@@ -373,89 +483,68 @@ void WorldScene::drawHeroes() {
 // An open book, two foes to a spread. A foe's page fills in once it has been met; before that its
 // place is kept, blank.
 void WorldScene::drawBestiary() {
+  // The same sheet for the foes: the one in view large on the left with every foe beneath as small
+  // portraits (unmet ones dark, a question mark); on the right its name, how it comes, three bars,
+  // and its strength and weakness in the box. A foe's page fills in once it has been met.
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  const int p = pui::P();
-  const int spreads = (LORE_PAGES + 1) / 2;
-  bookPage = std::clamp(bookPage, 0, spreads - 1);
+  int met = 0;
+  bool seenK[LORE_PAGES] = {};
+  for (int i = 0; i < LORE_PAGES; i++) { seenK[i] = UNLOCK_ALL || (meta().seen & (1u << (int)lore(i).kind)); met += seenK[i]; }
+  if (sheetTop("ENEMY ENCYCLOPEDIA", uiT, TextFormat("%d / %d MET", met, LORE_PAGES))) { bestiaryOpen = false; return; }
   {   // the art of the foes met
     bool changed = false;
-    for (int i = 0; i < ENEMY_KINDS; i++) if (meta().seen & (1u << i)) changed |= art.ensureEnemy((EnemyKind)i, 0);
+    for (int i = 0; i < LORE_PAGES; i++) if (seenK[i]) changed |= art.ensureEnemy(lore(i).kind, 0);
     if (changed) R.atlas.upload();
   }
-  const float bw = pui::snap(std::min(SW * 0.84f, 1320.0f)), bh = pui::snap(std::min(SH * 0.72f, 660.0f));
-  const float bx = pui::snap(SW / 2 - bw / 2), by = pui::snap(SH / 2 - bh / 2 + 14);
-  ui::text("ENEMY ENCYCLOPEDIA", SW / 2, by - 76, 30, ui::GILT, 1);
-  if (pui::plateButton({ 34, 30, 66, 54 }, nullptr, pui::OAK, true, 20, pui::G_BACK)) { bestiaryOpen = false; return; }
-  // the cover: dark leather, a stitched border, brass corners
-  DrawRectangle((int)bx + 2 * p, (int)by + 3 * p, (int)bw, (int)bh, { 0, 0, 0, 120 });
-  DrawRectangle((int)bx, (int)by, (int)bw, (int)bh, { 34, 12, 10, 255 });
-  DrawRectangle((int)bx + p, (int)by + p, (int)bw - 2 * p, (int)bh - 2 * p, { 96, 38, 28, 255 });
-  DrawRectangle((int)bx + p, (int)by + p, (int)bw - 2 * p, p, { 140, 66, 46, 255 });
-  for (float x = bx + 3 * p; x < bx + bw - 3 * p; x += 3 * p) { DrawRectangle((int)x, (int)by + 2 * p, p * 2, p, { 168, 110, 70, 200 }); DrawRectangle((int)x, (int)(by + bh - 3 * p), p * 2, p, { 168, 110, 70, 200 }); }
-  for (int cxs = 0; cxs < 2; cxs++) for (int cys = 0; cys < 2; cys++) {
-    const float x = cxs ? bx + bw - 7 * p : bx, y = cys ? by + bh - 7 * p : by;
-    DrawRectangle((int)x, (int)y, 7 * p, 7 * p, { 60, 40, 16, 255 });
-    DrawRectangle((int)x + p, (int)y + p, 5 * p, 5 * p, { 196, 150, 70, 255 });
-    DrawRectangle((int)x + p, (int)y + p, 5 * p, p, { 240, 206, 120, 255 });
-    DrawRectangle((int)x + 3 * p, (int)y + 3 * p, p, p, { 90, 60, 20, 255 });
-  }
-  // the pages
-  const float pw = pui::snap((bw - 14 * p) / 2), ph = bh - 12 * p, py = by + 5 * p;
-  const Rectangle pages[2] = { { bx + 6 * p, py, pw, ph }, { bx + bw - 6 * p - pw, py, pw, ph } };
-  pui::parchment(pages[0], true);
-  pui::parchment(pages[1], false);
-  DrawRectangle((int)(pages[0].x + pw), (int)py, (int)(pages[1].x - pages[0].x - pw), (int)ph, { 40, 16, 12, 255 });   // the spine
-  {   // a ribbon marks the place
-    const float rx = pages[1].x + 3 * p;
-    DrawRectangle((int)rx, (int)by, 3 * p, (int)(bh + 9 * p), { 150, 38, 36, 255 });
-    DrawRectangle((int)rx, (int)by, p, (int)(bh + 9 * p), { 196, 70, 60, 255 });
-    DrawRectangle((int)rx + p, (int)(by + bh + 8 * p), p, p, { 40, 16, 12, 255 });   // its notched end
-  }
-  for (int side = 0; side < 2; side++) {
-    const int i = bookPage * 2 + side;
-    const Rectangle r = pages[side];
-    const float x0 = pui::snap(r.x + 14 * p), w = pui::snap(r.width - 28 * p);   // the same margins on both pages
-    if (i >= LORE_PAGES) { ui::text("The rest is yet to be written.", r.x + r.width / 2, r.y + r.height / 2, 20, INK_FAINT, 1, false); continue; }
-    const Lore& L = lore(i);
-    const EnemyDef& ed = enemyDef(L.kind);
-    const bool seen = meta().seen & (1u << (int)L.kind);
-    ui::text(TextFormat("%d", i + 1), side ? r.x + r.width - 10 * p : r.x + 10 * p, r.y + r.height - 16 * p, 20, INK_FAINT, side ? 2 : 0, false);
-    ui::text(seen ? ed.name : "Unknown", x0 + w / 2, r.y + 8 * p, 30, seen ? INK : INK_FAINT, 1, false);
-    for (float x = x0; x < x0 + w; x += 3 * p) DrawRectangle((int)pui::snap(x), (int)pui::snap(r.y + 22 * p), p, p, { 120, 88, 56, 150 });
-    // the picture, and the numbers beside it
-    const Rectangle pic = { pui::snap(x0), pui::snap(r.y + 27 * p), pui::snap(w * 0.44f), pui::snap(r.height * 0.36f) };
-    DrawRectangle((int)pic.x, (int)pic.y, (int)pic.width, (int)pic.height, { 104, 72, 46, 255 });
-    DrawRectangle((int)pic.x + p, (int)pic.y + p, (int)pic.width - 2 * p, (int)pic.height - 2 * p, { 200, 176, 132, 255 });
-    DrawRectangle((int)pic.x + p, (int)pic.y + p, (int)pic.width - 2 * p, p, { 160, 132, 92, 255 });
-    if (seen) enemyPortrait(L.kind, 0, { pic.x + pic.width / 2, pic.y + pic.height * 0.5f }, pic.height * (L.kind == EnemyKind::ElderBramble ? 0.78f : 0.62f));
-    else pui::glyph(pui::G_ASK, pic.x + pic.width / 2, pic.y + pic.height / 2, { 150, 118, 82, 255 }, p * 2);
-    const float sx = pic.x + pic.width + 8 * p;
-    float sy = pic.y + p;
-    ui::text(seen ? L.kindLine : "Not yet met", sx, sy, 20, seen ? INK : INK_FAINT, 0, false);
-    sy += 44;
-    const int hpP = std::clamp((int)std::ceil(8 * std::sqrt(ed.hp / 900.0f)), 1, 8), spP = std::clamp((int)std::lround(8 * ed.speed / 58), 1, 8), arP = std::clamp((int)std::lround(ed.armor * 8 / 0.35f), 0, 8);
-    const char* names[] = { "Health", "Speed", "Armour" };
-    const int vals[] = { hpP, spP, arP };
-    for (int k = 0; k < 3; k++) {
-      ui::text(names[k], sx, sy, 20, seen ? INK : INK_FAINT, 0, false);
-      pui::pips(sx + 104, sy + 4, 8, seen ? vals[k] : 0, 0, { 170, 70, 46, 255 });
-      sy += 40;
-    }
-    float ty = pic.y + pic.height + 8 * p;
+  bookPage = (bookPage % LORE_PAGES + LORE_PAGES) % LORE_PAGES;
+  if (IsKeyPressed(KEY_LEFT)) bookPage = (bookPage + LORE_PAGES - 1) % LORE_PAGES;
+  if (IsKeyPressed(KEY_RIGHT)) bookPage = (bookPage + 1) % LORE_PAGES;
+  const Lore& L = lore(bookPage);
+  const EnemyDef& ed = enemyDef(L.kind);
+  const bool seen = seenK[bookPage];
+  const Color tint = { 196, 92, 70, 255 };
+  // ---- left: the foe, and every foe beneath
+  const float lx = std::round(SW * 0.28f), floorY = std::round(SH * 0.56f);
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawCircleGradient((int)lx, (int)(floorY - SH * 0.14f), SH * 0.26f, { 40, 18, 22, 255 }, { 0, 0, 0, 255 });
+  EndBlendMode();
+  DrawEllipse((int)lx, (int)floorY, SH * 0.1f, SH * 0.024f, { 0, 0, 0, 90 });
+  const float eh = SH * (L.kind == EnemyKind::ElderBramble ? 0.34f : 0.26f);
+  if (seen) enemyPortrait(L.kind, 0, { lx, floorY - eh * 0.5f }, eh);
+  else pixelText("?", lx, floorY - SH * 0.12f, 60, Fade(ui::CREAM, 0.25f), 1);
+  const int pick = portraits(LORE_PAGES, bookPage, lx, std::round(SH * 0.67f), 10, 21, 52, [&](int k, Vector2 c, float r) {
+    if (seenK[k]) enemyPortrait(lore(k).kind, 0, { c.x, c.y + r * 0.15f }, r * 1.5f);
+    else pixelText("?", c.x, c.y, 20, Fade(ui::CREAM, 0.3f), 1);
+  }, seenK);
+  if (pick >= 0) bookPage = pick;
+  // ---- right: who it is
+  const float rx = std::round(SW * 0.52f), rw = std::round(SW * 0.40f), rr = rx + rw;
+  float y = std::round(SH * 0.19f);
+  pixelText(seen ? ed.name : "Unknown", rx, y, 60, seen ? ui::CREAM : Fade(ui::CREAM, 0.4f), 0);
+  y += 50;
+  ui::text(seen ? L.kindLine : "Not yet met", rx, y, 20, seen ? tint : ui::DIM);
+  pixelText(TextFormat("%d / %d", bookPage + 1, LORE_PAGES), rr, y + 12, 20, ui::DIM, 2);
+  y += 62;
+  // the scales: the toughest, fastest and best-armoured foes sit a little under the top
+  float maxHp = 0, maxSp = 0, maxAr = 0;
+  for (int k = 0; k < ENEMY_KINDS; k++) { const EnemyDef& e = enemyDef((EnemyKind)k); maxHp = std::max(maxHp, std::sqrt(e.hp)); maxSp = std::max(maxSp, e.speed); maxAr = std::max(maxAr, e.armor); }
+  const float hpV = seen ? 92 * std::sqrt(ed.hp) / maxHp : -1, spV = seen ? 92 * ed.speed / maxSp : -1, arV = !seen ? -1 : maxAr > 0 ? 92 * ed.armor / maxAr : 0;
+  statBar("HEALTH", rx, rr, y, hpV, hpV, tint); y += 38;
+  statBar("SPEED", rx, rr, y, spV, spV, tint); y += 38;
+  statBar("ARMOUR", rx, rr, y, arV, arV, tint); y += 48;
+  {   // the box: its strength and its weakness (or a note that it fills in)
+    const float tw = rw - 48;
+    const float h = seen ? 22 + 30 + lineCount(L.strength, tw, 16) * 22 + 18 + 30 + lineCount(L.weakness, tw, 16) * 22 + 22 : 22 + 22 + 22;
+    const Rectangle box = { rx, y, rw, std::round(h) };
+    glass(box);
+    float ty = box.y + 22;
     if (seen) {
-      ui::text("STRENGTH", x0, ty, 20, { 156, 52, 32, 255 }, 0, false);
-      ty = wrap(L.strength, x0, ty + 28, w, 20, INK, false, 27) + 8;
-      ui::text("WEAKNESS", x0, ty, 20, { 58, 108, 46, 255 }, 0, false);
-      wrap(L.weakness, x0, ty + 28, w, 20, INK, false, 27);
-    } else wrap("Its page fills in when it first walks the road.", x0, ty, w, 20, INK_FAINT, false, 27);
+      pixelText("STRENGTH", rx + 24, ty + 10, 20, { 226, 120, 92, 255 }, 0); ty += 30;
+      ty = wrap(L.strength, rx + 24, ty, tw, 16, Fade(ui::CREAM, 0.85f), false, 22) + 18;
+      pixelText("WEAKNESS", rx + 24, ty + 10, 20, { 140, 200, 120, 255 }, 0); ty += 30;
+      wrap(L.weakness, rx + 24, ty, tw, 16, Fade(ui::CREAM, 0.85f), false, 22);
+    } else ui::text("Its page fills in when it first walks the road.", rx + 24, ty, 16, ui::DIM);
   }
-  // turning the pages
-  const float ay = pui::snap(by + bh + 22);
-  if (pui::plateButton({ bx, ay, 70, 58 }, nullptr, pui::OAK, bookPage > 0, 20, pui::G_LEFT) || (IsKeyPressed(KEY_LEFT) && bookPage > 0)) bookPage--;
-  if (pui::plateButton({ bx + bw - 70, ay, 70, 58 }, nullptr, pui::OAK, bookPage < spreads - 1, 20, pui::G_RIGHT) || (IsKeyPressed(KEY_RIGHT) && bookPage < spreads - 1)) bookPage++;
-  int met = 0;
-  for (int i = 0; i < ENEMY_KINDS; i++) met += (meta().seen >> i) & 1;
-  ui::text(TextFormat("%d of %d foes met", met, ENEMY_KINDS), SW / 2, ay + 14, 20, { 214, 200, 176, 255 }, 1);
 }
 
 } // namespace ew

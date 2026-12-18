@@ -50,7 +50,7 @@ void WorldScene::onEnter() {
   stamp("renderer init");
   gfx.load("settings.cfg");
   sound::init(!std::getenv("EW_BG") && !app.capturePath && !bot ? true : std::getenv("EW_SOUND") != nullptr);   // test runs stay silent
-  sound::setVolumes(GfxSettings::level(gfx.musicVol), GfxSettings::level(gfx.fxVol));
+  sound::setVolumes(GfxSettings::level(gfx.musicVol), GfxSettings::level(gfx.fxVol), GfxSettings::level(gfx.sfxVol));
   ui::setFace(fontOverride >= -1 ? fontOverride : gfx.uiFont);
   if (gfx.fullscreen && !app.capturePath) app.setFullscreen(true);
   pix3::detail = gfx.detail;   // art detail (test switch): before any art is painted
@@ -133,6 +133,12 @@ void WorldScene::finishBoot() {
   heroesOpen = startSheet == 1; upgradesOpen = startSheet == 2; bestiaryOpen = startSheet == 3;
   if (startScreen == Screen::Map && startModal) overworld.frame(0, false);
   booting = false;
+}
+
+bool WorldScene::stageLoadOn() const {   // EW_STAGELOAD wins, else the Settings choice; never in captures/bot runs
+  if (app.capturePath || bot) return false;
+  const char* e = std::getenv("EW_STAGELOAD");
+  return e ? std::atoi(e) != 0 : gfx.stagedLoad;
 }
 
 // The start-up screen, drawn by the game loop while the worker paints the art (real progress).
@@ -371,7 +377,7 @@ std::string WorldScene::levelPath(int level) const {
 
 void WorldScene::saveLevelNow() {
   std::filesystem::create_directories(levelsDir());
-  if (map.save(levelPath(campaignLevel))) { levelEdited = true; savedFlash = 2; }
+  if (map.save(levelPath(campaignLevel))) { levelEdited = true; savedFlash = 2; sound::play("editor_save", 0.85f); }
   else { status = "Could not save the level"; statusT = 3; }
   levelDirty = false;
 }
@@ -397,11 +403,13 @@ void WorldScene::commit() {
 }
 void WorldScene::undo() {
   if (undoStack.empty()) return;
+  sound::play("editor_undo", 0.85f);
   redoStack.push_back(map); map = undoStack.back(); undoStack.pop_back(); levelDirty = true; towers.clear();
   map.smoothRoad(); rebuild(true); resetLights();
 }
 void WorldScene::redo() {
   if (redoStack.empty()) return;
+  sound::play("editor_redo", 0.85f);
   undoStack.push_back(map); map = redoStack.back(); redoStack.pop_back(); levelDirty = true; towers.clear();
   map.smoothRoad(); rebuild(true); resetLights();
 }
@@ -448,16 +456,24 @@ void WorldScene::frame(float dt) {
   if (ground.poll()) {}
   if (statusT > 0) statusT -= dt;
   if (pendingLevel) {   // the loading screen: build the level, painting its ground on the worker
+    loadT += dt; loadStageT += dt;   // staged reveal clocks; render dresses the stages
+    { const float k = std::clamp(loadT / 2.4f, 0.0f, 1.0f), e = k * k * (3 - 2 * k);
+      cam.zoom = zoomGoal * (0.93f + 0.07f * e); cam.target = { camGoal.x - (1 - e) * 70, camGoal.y - (1 - e) * 30 }; }
+    auto finishLoad = [&] {
+      levelBuilding = false; pendingLevel = 0; loadingShown = false; loadT = 0; loadStageT = 0; loadStageI = 0;
+      if (plotCheckTo) {   // --plotcheck: build each level in turn (its report prints from afterMapBuilt), then quit
+        if (campaignLevel < plotCheckTo && levelDesign(campaignLevel + 1)) pendingLevel = campaignLevel + 1; else app.quit = true;
+      }
+    };
     if (levelBuilding) {
-      if (!ground.busy()) {
-        levelBuilding = false; pendingLevel = 0; loadingShown = false;
-        if (plotCheckTo) {   // --plotcheck: build each level in turn (its report prints from afterMapBuilt), then quit
-          if (campaignLevel < plotCheckTo && levelDesign(campaignLevel + 1)) pendingLevel = campaignLevel + 1; else app.quit = true;
-        }
+      if (!stageLoadOn()) { if (!ground.busy()) finishLoad(); }   // traditional: done when painted
+      else if (loadStageT >= LOAD_STAGE_T) {
+        if (loadStageI == 6) finishLoad();   // UI stage complete: play
+        else if (!(loadStageI == 3 && ground.busy())) { loadStageI++; loadStageT = 0; }   // terrain waits for the paint
       }
       return;
     }
-    if (!loadingShown) return;
+    if (!loadingShown && !stageLoadOn()) return;   // staged: build this very frame (loading begins at the click)
     asyncNext = !bot && !app.capturePath;
     if (pendingLevel < 0) {   // the sandbox: a generated level
       campaignLevel = 0; design = nullptr; screen = Screen::Level; paused = settingsOpen = false;
@@ -467,19 +483,20 @@ void WorldScene::frame(float dt) {
       fitCamera(); cam.target = camGoal; cam.zoom = zoomGoal;
     } else startCampaign(pendingLevel);
     asyncNext = false;
+    loadT = 0; loadStageT = 0; loadStageI = 0;
     if (ground.busy()) levelBuilding = true; else { pendingLevel = 0; loadingShown = false; }
     return;
   }
   if (IsKeyPressed(KEY_ESCAPE) && !showLoad) {   // back out of whatever is open
-    if (settingsOpen) settingsOpen = false;
-    else if (slotsOpen) { if (slotAsk) slotAsk = 0; else slotsOpen = false; }
-    else if (heroesOpen) heroesOpen = false;
-    else if (upgradesOpen) upgradesOpen = false;
-    else if (bestiaryOpen) bestiaryOpen = false;
-    else if (screen == Screen::Level && (menuSite >= 0 || selTower >= 0)) { menuSite = selTower = -1; }
-    else if (modalLevel) modalLevel = 0;
-    else if (screen == Screen::Map) screen = Screen::Home;
-    else if (screen == Screen::Level) paused = !paused;
+    if (settingsOpen) { settingsOpen = false; sound::play("ui_back", 0.85f); }
+    else if (slotsOpen) { if (slotAsk) slotAsk = 0; else slotsOpen = false; sound::play("ui_back", 0.85f); }
+    else if (heroesOpen) { heroesOpen = false; sound::play("ui_back", 0.85f); }
+    else if (upgradesOpen) { upgradesOpen = false; sound::play("ui_back", 0.85f); }
+    else if (bestiaryOpen) { bestiaryOpen = false; sound::play("ui_back", 0.85f); }
+    else if (screen == Screen::Level && (menuSite >= 0 || selTower >= 0)) { menuSite = selTower = -1; sound::play("ui_back", 0.8f); }
+    else if (modalLevel) { modalLevel = 0; sound::play("ui_back", 0.85f); }
+    else if (screen == Screen::Map) { screen = Screen::Home; sound::play("ui_back", 0.85f); }
+    else if (screen == Screen::Level) { paused = !paused; sound::play(paused ? "pause" : "resume", 0.9f); }
   }
   if (screen != Screen::Level) {
     if (screen == Screen::Map) { int lv = overworld.frame(dt, !modalLevel && !settingsOpen && !heroesOpen && !upgradesOpen && !bestiaryOpen && !ui::mouseConsumed()); if (lv) modalLevel = lv; }
@@ -515,6 +532,8 @@ void WorldScene::frame(float dt) {
 
   cameraInput(dt, uiHot);
   if (editMode) editInput(dt); else playInput();
+  { static Tool lastTool = tool;   // editor tool-switch tick
+    if (tool != lastTool) { lastTool = tool; sound::play("editor_tool_tick", 0.8f); } }
   // autosave: once the change is finished (no button held), the level is written to its file
   if (levelDirty && !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) saveLevelNow();
   if (savedFlash > 0) savedFlash -= dt;
@@ -623,14 +642,18 @@ void WorldScene::render(float alpha) {
   ui::setDark(world == World::Dark ? 1.0f : 0.0f);   // in a level the UI is its world's; the map screens follow the view
   uiT += GetFrameTime();
   {   // the blurred backdrop lives while the pause menu or a gem screen is up
-    const bool blurred = (screen == Screen::Level && (paused || (!editMode && levelOver()))) || (screen == Screen::Map && (heroesOpen || upgradesOpen || bestiaryOpen));
+    const bool blurred = (screen == Screen::Level && (paused || (!editMode && levelOver()))) || (screen == Screen::Map && (heroesOpen || upgradesOpen || bestiaryOpen || settingsOpen));
     if (!blurred) releaseBlur();
   }
   if (const char* dl = std::getenv("EW_LOADING"); dl && !pendingLevel) { pendingLevel = std::atoi(dl); drawLoading(); pendingLevel = 0; return; }   // dev: hold the loading screen (level number) for a capture
-  if (pendingLevel) { drawLoading(); return; }
+  const bool loading = pendingLevel && stageLoadOn();   // staged reveal: scene renders, dressed by drawLoadReveal
+  if (pendingLevel && (!loading || screen != Screen::Level)) { drawLoading(); return; }
   if (screen == Screen::Home) { drawHome(); if (settingsOpen) drawSettings(); return; }
   if (screen == Screen::Map) { drawMapUi(); if (modalLevel) drawLevelModal(); if (heroesOpen) drawHeroes(); if (upgradesOpen) drawUpgrades(); if (bestiaryOpen) drawBestiary(); if (settingsOpen) drawSettings(); return; }
   ensureArt();
+  const bool envReady = !loading || loadStageI >= 5;   // environment is stage 5 of 7
+  view.loadStage = envReady ? 7 : 5;
+  if (loading) view.hoverOn = false;
   view.time = simT + alpha * App::SIM_DT;
   enemies.riftOpen(view.riftOpen);
   {   // the Heartflame's shown health eases toward the real one (each blow visible as a step), flares when struck
@@ -648,7 +671,7 @@ void WorldScene::render(float alpha) {
     view.visible = { a.x, a.y, b.x - a.x, b.y - a.y };
   }
   R.begin(cam, view.time);
-  R.ground(&ground.layer);
+  R.ground(loading && ground.busy() ? &emptyGround : &ground.layer);   // painting: no ground yet (plain stage)
   const Lighting keepEnv = R.env;
   // Weather mood: rain dims and cools the sun (softer shadows, more haze), snow brightens and
   // cools the ambient, ash fall turns the light warm, low and hazy.
@@ -721,6 +744,7 @@ void WorldScene::render(float alpha) {
   const bool gloam = R.env.gloam;
   if (editMode) R.env.gloam = false;   // edit in daylight; the Gloam shows in Play
   { double q0 = GetTime(); submitWorld(R, map, art, view); profT[1] += GetTime() - q0; }
+  if (envReady) {   // environment stage of the reveal (pendingLevel input is still gated in frame())
   fx.submit(R, art, view.time);
   enemies.submit(R, art.enemies, view.time);
   if (!editMode) { hero.submit(R, art.heroes, art.towers, view.time); aide.submit(R, art.heroes, art.towers, view.time); }
@@ -738,6 +762,7 @@ void WorldScene::render(float alpha) {
     }
   }
   towers.submit(R, art.towers, view.time, view.lightK);
+  }   // envReady
   // Placement preview (ghost) in Edit mode
   if (editMode && !uiHot && tool == Tool::Place && !scatter) {
     if (placeEl != Element::COUNT) {
@@ -748,7 +773,7 @@ void WorldScene::render(float alpha) {
   { double q0 = GetTime(); R.end(); rlDrawRenderBatchActive(); profT[2] += GetTime() - q0; }
   R.env = keepEnv;
   R.env.gloam = gloam;
-  if (!editMode) { enemies.drawBars(cam); hero.drawOverlay(cam, mouseW); aide.drawOverlay(cam, mouseW); }
+  if (!editMode && envReady) { enemies.drawBars(cam); hero.drawOverlay(cam, mouseW); aide.drawOverlay(cam, mouseW); }
   if (editMode) drawEditorOverlay();
   if (devUi || editMode) { double q0 = GetTime(); drawUi(); profT[3] += GetTime() - q0; }
   drawStatus();
@@ -765,9 +790,11 @@ void WorldScene::render(float alpha) {
     return;
   }
   resultT = 0;
-  if (!editMode) { drawEntranceMarkers(); drawTowerUi(); drawHud(); drawWaveBanner(); }
-  if (!editMode) drawStoryCard();   // the guiding lines along the bottom (drawLines) are not shown
+  const bool uiReady = !loading || loadStageI >= 6;   // UI is the reveal's last stage
+  if (!editMode && uiReady) { drawEntranceMarkers(); drawTowerUi(); drawHud(); drawWaveBanner(); }
+  if (!editMode && uiReady) drawStoryCard();   // the guiding lines along the bottom (drawLines) are not shown
   drawPause();
+  if (loading) drawLoadReveal();
 }
 
 bool WorldScene::button(Rectangle r, const char* label, bool active, bool enabled) {
@@ -776,7 +803,9 @@ bool WorldScene::button(Rectangle r, const char* label, bool active, bool enable
   if (active) DrawRectangleRoundedLinesEx(r, 0.25f, 6, 1.5f, UI_GOLD);
   int fs = 14, tw = (int)ui::measure(label, fs).x;
   ui::drawText(label, (int)(r.x + (r.width - tw) / 2), (int)(r.y + (r.height - fs) / 2), fs, enabled ? (active ? UI_GOLD : UI_TEXT) : UI_DIM);
-  return hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  const bool clicked = hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  if (clicked) sound::playVar("ui_click", 3, 0.9f);
+  return clicked;
 }
 
 void WorldScene::drawUi() {

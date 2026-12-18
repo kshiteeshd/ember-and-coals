@@ -124,7 +124,7 @@ void Heroes::order(Vector2 to) {
 
 bool Heroes::hit(Vector2 w) const {
   if (!active || down()) return false;
-  return std::abs(w.x - pos.x) < 16 * scale() && w.y > pos.y - HERO_H * scale() - 4 && w.y < pos.y + 8;
+  return std::abs(w.x - pos.x) < 20 * scale() && w.y > pos.y - HERO_H * scale() - 8 && w.y < pos.y + 10;
 }
 
 void Heroes::gainXp(float x, Particles& fx) {

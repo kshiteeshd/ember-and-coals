@@ -63,11 +63,37 @@ int WorldScene::siteAt(Vector2 w) const {
   return best;
 }
 
+namespace {
+// Whole-sprite click box for a tower: its atlas sprite's world size at its foot (the crew/Pip
+// standing on top get headroom via extraTop). Forgiving margins: clicking near the tower counts.
+bool spriteBox(Vector2 foot, const Sprite& s, float extraTop, Vector2 w) {
+  if (s.worldW <= 0 || s.worldH <= 0) return false;
+  return std::abs(w.x - foot.x) < s.worldW * 0.5f + 8 && w.y > foot.y - s.worldH - extraTop && w.y < foot.y + 10;
+}
+int towerBodySprite(const Tower& t, const TowerArt& a) {   // first-frame body sprite id (-1: none)
+  const int lv = std::clamp(t.level, 1, 3) - 1;
+  if (t.type == TW_FIREFLY) return a.firefly[lv];
+  if (t.type == TW_BIGTOP) return a.perch[lv];
+  if (t.type == TW_STORM) return a.spire[lv];
+  const int body = t.spec ? 2 + t.spec : t.level - 1;
+  return t.type == TW_MORTAR ? a.mortar[std::min(body, 4)] : a.keep[std::min(body, 5)];
+}
+bool towerHit(const Tower& t, const TowerArt& a, const Atlas& at, Vector2 w) {
+  auto ok = [&](int id) { return id >= 0 && id < at.count(); };
+  if (t.type == TW_BIGTOP && ok(a.tent) && spriteBox(t.tentPos, at[a.tent], 0, w)) return true;   // the tent beside it
+  const int id = towerBodySprite(t, a);
+  return ok(id) && spriteBox(t.pos, at[id], 30, w);
+}
+} // namespace
+
 // Left click: a free site opens the build card, a tower selects it; elsewhere closes both.
 void WorldScene::towerInput() {
   hoverSite = uiHot || ui::mouseConsumed() ? -1 : siteAt(mouseW);
+  hoverTower = -1;
   if (selTower >= (int)towers.list.size()) selTower = -1;
   if (ui::mouseConsumed() || uiHot) return;
+  for (int i = (int)towers.list.size() - 1; i >= 0; i--)   // whole tower, not just its base plot
+    if (towerHit(towers.list[i], art.towers, R.atlas, mouseW)) { hoverTower = i; break; }
   // the hero (H), its assistant (J) and its companion (K): click one to select it, then click the
   // ground to send it (the companion holds that spot; sent onto its hero, it follows again)
   Heroes* units[2] = { &hero, &aide };
@@ -103,6 +129,7 @@ void WorldScene::towerInput() {
     if (h.active && !h.down() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && h.hit(mouseW)) { none(); h.selected = true; return; }
   }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hero.petHit(mouseW)) { none(); hero.pet.selected = true; return; }
+  if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hoverTower >= 0) { none(); selTower = hoverTower; return; }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {   // a foe under the hand: select it (its name shows at the bottom)
     uint32_t best = 0; float bd = 1e9f;
     for (const Enemy& e : enemies.all()) {

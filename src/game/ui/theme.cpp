@@ -1,4 +1,5 @@
 #include "game/ui/theme.h"
+#include "game/sound.h"
 #include "game/ui/pixui.h"
 #include "game/ui/font.h"
 #include "game/ui/logo.h"
@@ -281,7 +282,9 @@ bool button(Rectangle r, const char* label, Kind k, bool enabled, int size) {
   if (k != Quiet) plank(b, k, enabled, a, down);
   Color tc = !enabled ? Color{ 120, 110, 100, 255 } : (k == Primary || a > 0.5f) ? GILT : CREAM;
   text(label, b.x + b.width / 2, b.y + (b.height - 10 * std::max(1, size / 10)) / 2, size, tc, 1);
-  return hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  const bool clicked = hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+  if (clicked) { if (k == Primary) sound::play("ui_confirm", 0.9f); else sound::playVar("ui_click", 3, 0.9f); }
+  return clicked;
 }
 
 // A label carved on the left; on the right a slot cut into the wood with a peg that slides across:

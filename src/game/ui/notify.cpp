@@ -1,4 +1,5 @@
 #include "game/ui/notify.h"
+#include "game/sound.h"
 #include "game/ui/theme.h"
 #include <algorithm>
 #include <cmath>
@@ -32,6 +33,33 @@ constexpr float ENTER = 0.35f, EXIT = 0.3f;
 
 float ease(float x) { x = std::clamp(x, 0.0f, 1.0f); return 1 - (1 - x) * (1 - x) * (1 - x); }
 
+/** The sound a fresh card earns. HeartHurt stays silent here (the breach thump
+ *  plays where the damage drains); TowerBuilt is silent (the build sound plays). */
+void playFor(Kind k) {
+  switch (k) {
+    case WaveIncoming: sound::play("notify_info", 0.8f); break;
+    case WaveStarted: sound::play("wave_started", 0.95f); break;
+    case WaveCleared: sound::play("wave_cleared", 0.9f); break;
+    case NewEnemy: break;   // enemy sound set removed (card still shows)
+    case Boss: break;   // enemy sound set removed
+    case HeartLow: sound::play("heart_warn_low", 0.9f); break;
+    case HeartCritical: sound::play("heart_warn_critical", 1.0f); break;
+    case Victory:
+      sound::play("victory_stinger", 1.0f);
+      sound::playDelayed("brazier_1", 0.5f, 0.9f);
+      sound::playDelayed("brazier_2", 0.95f, 0.9f);
+      sound::playDelayed("brazier_3", 1.4f, 0.9f);
+      break;
+    case Defeat:
+      sound::play("defeat_stinger", 1.0f);
+      sound::playDelayed("heart_extinguished", 0.35f, 0.9f);
+      break;
+    case Embers: sound::playVar("coin", 3, 0.6f, 0, 0.12f); break;
+    case NoEmbers: sound::play("notify_noembers", 0.9f); break;
+    default: break;   // HeartHurt, TowerBuilt, Tip: silent here by design
+  }
+}
+
 } // namespace
 
 void push(Kind k, const std::string& title, const std::string& body, const std::string& key) {
@@ -39,6 +67,7 @@ void push(Kind k, const std::string& title, const std::string& body, const std::
     for (auto& c : cards) if (c.key == key && c.t < c.life) { c.title = title; c.body = body; c.t = std::min(c.t, ENTER); return; }
   Card c; c.kind = k; c.title = title; c.body = body; c.key = key; c.life = STYLE[k].life;
   cards.push_back(c);
+  playFor(k);
 }
 
 void pushCount(Kind k, const std::string& key, int amount, const char* fmt, const std::string& body) {
@@ -50,6 +79,7 @@ void pushCount(Kind k, const std::string& key, int amount, const char* fmt, cons
   Card c; c.kind = k; c.key = key; c.count = amount; c.body = body; c.life = STYLE[k].life;
   char buf[160]; std::snprintf(buf, sizeof buf, fmt, amount); c.title = buf;
   cards.push_back(c);
+  playFor(k);
 }
 
 void clear() { cards.clear(); }

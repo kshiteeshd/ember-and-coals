@@ -24,6 +24,7 @@ struct ViewState {
   float heartOut = 0;                     // 0..1 going out (0 burning, 1 extinguished)
   std::vector<float> riftOpen;            // per rift 0..1: the mandala forming (absent = closed)
   std::vector<BridgeSprite> bridges;      // the near railings of the bridges (repainted with the level)
+  int loadStage = 7;                      // staged level-load reveal: <6 hides props/bridges/rifts/sources
 };
 
 /** Wind displacement (-1..1-ish) at a world x for time t: two travelling waves + slow gusts. */

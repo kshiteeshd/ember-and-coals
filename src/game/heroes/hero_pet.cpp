@@ -240,7 +240,7 @@ void Heroes::petUpdate(float dt, Enemies& E, Particles& fx) {
 bool Heroes::petHit(Vector2 w) const {
   if (!petReady()) return false;
   const float lift = id == HERO_OTTILIE ? pet.z : 0;
-  return std::abs(w.x - pet.pos.x) < 14 && w.y > pet.pos.y - lift - 24 && w.y < pet.pos.y - lift + 8;
+  return std::abs(w.x - pet.pos.x) < 20 && w.y > pet.pos.y - lift - 34 && w.y < pet.pos.y - lift + 10;
 }
 
 void Heroes::petOrder(Vector2 to) {

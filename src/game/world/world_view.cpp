@@ -158,6 +158,7 @@ void submitProp(Renderer& R, const ArtSet& a, const Prop& p, float t, unsigned c
 
 void submitWorld(Renderer& R, const Map& m, const ArtSet& a, const ViewState& v) {
   const float t = v.time;
+  if (v.loadStage >= 6) {   // environment stage of the load reveal (normal play: always)
   // The world goes on past the play area: the surrounding land's trees and rocks, culled to view.
   const Rectangle vr = { v.visible.x - 90, v.visible.y - 40, v.visible.width + 180, v.visible.height + 160 };
   for (auto& p : v.outer)
@@ -184,6 +185,7 @@ void submitWorld(Renderer& R, const Map& m, const ArtSet& a, const ViewState& v)
     if (s.heart) submitHeart(R, a.hearts[m.heartStyle % VARIANTS], s.pos, depthAt(s.pos.y), t, flick, v.lightK, m.portalDir(s.pos), v.heartHp, v.heartFlash, v.heartOut);
     else submitLantern(R, a.lanterns[m.lanternStyle % VARIANTS], s.pos, depthAt(s.pos.y), t, flick, s.pos.x * 0.01f, v.lightK);
     R.territory(s.pos, s.radius + TW * 0.5f, (s.radius + TW * 0.5f) * (TH / TW));
+  }
   }
 
   if (v.hoverOn) {

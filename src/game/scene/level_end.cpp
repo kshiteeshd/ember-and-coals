@@ -71,6 +71,7 @@ void WorldScene::drawResult() {
     if (campaignLevel >= 1 && campaignLevel < 64) {
       gemsWon = Meta::reward(campaignLevel >= unlockedLevel, stars[campaignLevel], got);   // gems: the first win, and flames above the old best
       meta().gems += gemsWon;
+      if (gemsWon > 0) sound::play("gem_earned", 0.9f);
       stars[campaignLevel] = std::max(stars[campaignLevel], got);
     }
     unlockedLevel = std::max(unlockedLevel, campaignLevel + 1);

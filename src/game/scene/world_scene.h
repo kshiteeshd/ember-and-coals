@@ -91,6 +91,12 @@ private:
   Screen screen = Screen::Level;
   Overworld overworld;
   bool settingsOpen = false, paused = false, loadingShown = false;
+  float loadT = 0, loadStageT = 0;     // staged load reveal: total clock + time in the current stage
+  int loadStageI = 0;                  // 0 camera, 1 plain, 2 grass, 3 path, 4 terrain, 5 environment, 6 UI
+  static constexpr float LOAD_STAGE_T = 1.1f;   // each stage gets this long (terrain also waits for the paint)
+  GroundLayer emptyGround;             // bound while painting (no ground quad; the plain stage)
+  bool stageLoadOn() const;            // EW_STAGELOAD=0 / capture / bot → the old hearth loading screen
+  void drawLoadReveal();               // the staged reveal's screen-space dressing + card (world_menus.cpp)
   // the world map's gem screens (meta_screens.cpp): Tower Upgrades, the Hero Hall, the Enemy Encyclopedia
   bool heroesOpen = false, upgradesOpen = false, bestiaryOpen = false;
   int heroPage = 0, upPage = 0, bookPage = 0;
@@ -129,6 +135,7 @@ private:
   void drawHeroPortrait();                            // the HUD: bottom right (the assistant's beside it)
   void drawUnitDisc(Heroes& u, Vector2 c, int R, bool pet);   // pet: its companion's disc
   int hoverSite = -1, menuSite = -1, selTower = -1;   // build menu on a site / a selected tower
+  int hoverTower = -1;                                // tower under the whole-sprite click box
   int groundLevel = -1;                               // the level whose ground is painted (the sweep reuses it)
   bool infiniteCoins = true;                          // testing: every build and upgrade is free
   int drawBuildWheel(Vector2 centre);                 // returns the picked option (-1 none)

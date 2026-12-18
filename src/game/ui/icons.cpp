@@ -204,15 +204,15 @@ bool token(Vector2 c, float r, Icon icon, Color iconCol, bool primary, bool enab
   return fired;
 }
 
-void tag(Vector2 c, const char* s, Color col) {   // a small rounded plank under a token: its cost
-  const Font& f = cleanFont(14);
-  Vector2 m = MeasureTextEx(f, s, 14, 0.5f);
-  const float w = std::round(m.x + 16), h = 19;
+void tag(Vector2 c, const char* s, Color col) {   // a rounded plank under a token: its cost (large: prices must read at a glance)
+  const Font& f = cleanFont(20);
+  Vector2 m = MeasureTextEx(f, s, 20, 0.5f);
+  const float w = std::round(m.x + 24), h = 28;
   Rectangle r = { std::round(c.x - w / 2), std::round(c.y), w, h };
   DrawRectangleRounded({ r.x + 1, r.y + 2, w, h }, 0.5f, 8, { 0, 0, 0, 80 });
   DrawRectangleRounded(r, 0.5f, 8, { 70, 42, 24, 245 });
-  DrawRectangleRoundedLinesEx(r, 0.5f, 8, 1, { 40, 20, 10, 255 });
-  cleanText(s, c.x, r.y + 2, 14, col, 1);
+  DrawRectangleRoundedLinesEx(r, 0.5f, 8, 1.5f, { 40, 20, 10, 255 });
+  cleanText(s, c.x, r.y + 4, 20, col, 1);
 }
 
 } // namespace ew::ui

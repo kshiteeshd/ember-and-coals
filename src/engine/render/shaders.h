@@ -148,15 +148,17 @@ void main() {
 
   // Screen-space ambient occlusion from painted height: ground next to taller things darkens.
   float hc = nt.b * 255.0;
-  float occ = 0.0;
-  float rad = max(2.0, zoom * 7.0);
-  for (int i = 0; i < 8; i++) {
-    float ang = float(i) * 0.785 + 0.3;
-    vec2 o = vec2(cos(ang), sin(ang) * 0.7 - 0.35) * rad / res;     // biased up-screen (objects stand above their base)
-    vec4 s = texture(normalTex, uv + o);
-    occ += clamp((s.b * 255.0 - hc - 3.0) / 30.0, 0.0, 1.0) * s.a;
+  if (aoAmt > 0.001) {   // 8 taps only when AO is actually on (default off)
+    float occ = 0.0;
+    float rad = max(2.0, zoom * 7.0);
+    for (int i = 0; i < 8; i++) {
+      float ang = float(i) * 0.785 + 0.3;
+      vec2 o = vec2(cos(ang), sin(ang) * 0.7 - 0.35) * rad / res;     // biased up-screen (objects stand above their base)
+      vec4 s = texture(normalTex, uv + o);
+      occ += clamp((s.b * 255.0 - hc - 3.0) / 30.0, 0.0, 1.0) * s.a;
+    }
+    lit *= 1.0 - aoAmt * clamp(occ / 8.0 * 1.6, 0.0, 0.6);
   }
-  lit *= 1.0 - aoAmt * clamp(occ / 8.0 * 1.6, 0.0, 0.6);
 
   // Territory edge: organic and slowly breathing.
   float m = texture(maskTex, uv).r;
@@ -174,14 +176,16 @@ void main() {
   vec3 land = mix(g, lit, terr) + rimCol * rim * (0.32 + 0.14 * sin(time * 1.7 + world.x * 0.03 + world.y * 0.02));
 
   // Ink outlines (silhouettes and height steps), strength set by the lighting style.
-  float px = outlinePx;
-  vec2 dU = vec2(px / res.x, 0.0), dV = vec2(0.0, px / res.y);
-  vec4 n1 = texture(normalTex, uv + dU), n2 = texture(normalTex, uv - dU), n3 = texture(normalTex, uv + dV), n4 = texture(normalTex, uv - dV);
-  float dh = max(max(abs(n1.b * 255.0 - hc), abs(n2.b * 255.0 - hc)), max(abs(n3.b * 255.0 - hc), abs(n4.b * 255.0 - hc)));
-  float dc = max(max(abs(n1.a - cov), abs(n2.a - cov)), max(abs(n3.a - cov), abs(n4.a - cov)));
-  float hmax = max(max(n1.b, n2.b), max(n3.b, n4.b)) * 255.0;
-  float edge = max(smoothstep(9.0, 16.0, dh) * step(12.0, max(hc, hmax)), smoothstep(0.35, 0.7, dc) * step(0.02, max(cov, 0.5)));
-  land = mix(land, land * vec3(0.22, 0.2, 0.3), edge * outline);
+  if (outline > 0.001) {
+    float px = outlinePx;
+    vec2 dU = vec2(px / res.x, 0.0), dV = vec2(0.0, px / res.y);
+    vec4 n1 = texture(normalTex, uv + dU), n2 = texture(normalTex, uv - dU), n3 = texture(normalTex, uv + dV), n4 = texture(normalTex, uv - dV);
+    float dh = max(max(abs(n1.b * 255.0 - hc), abs(n2.b * 255.0 - hc)), max(abs(n3.b * 255.0 - hc), abs(n4.b * 255.0 - hc)));
+    float dc = max(max(abs(n1.a - cov), abs(n2.a - cov)), max(abs(n3.a - cov), abs(n4.a - cov)));
+    float hmax = max(max(n1.b, n2.b), max(n3.b, n4.b)) * 255.0;
+    float edge = max(smoothstep(9.0, 16.0, dh) * step(12.0, max(hc, hmax)), smoothstep(0.35, 0.7, dc) * step(0.02, max(cov, 0.5)));
+    land = mix(land, land * vec3(0.22, 0.2, 0.3), edge * outline);
+  }
 
   vec3 col = mix(alb, land, clamp(cov * 1.4, 0.0, 1.0));
   // Reflections: on water, mirror the scene about the far shore (objects standing there appear
@@ -282,8 +286,10 @@ void main() {
   if (raw > 0.5) { finalColor = vec4(c, 1.0); return; }
   vec2 su = frag / res;                                 // screen uv (GL orientation)
   // Tilt-shift: the top and bottom of the view melt into a soft blur (miniature diorama).
-  float band = smoothstep(0.12, 0.0, su.y) + smoothstep(0.86, 1.0, su.y);
-  c = mix(c, texture(blurTex, uv).rgb, clamp(band, 0.0, 1.0) * tilt);
+  if (tilt > 0.001) {
+    float band = smoothstep(0.12, 0.0, su.y) + smoothstep(0.86, 1.0, su.y);
+    c = mix(c, texture(blurTex, uv).rgb, clamp(band, 0.0, 1.0) * tilt);
+  }
   c += texture(bloomTex, uv).rgb * bloom;
   c = aces(c * exposure);
   float l = dot(c, vec3(0.299, 0.587, 0.114));

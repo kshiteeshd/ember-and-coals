@@ -136,7 +136,8 @@ static const char* traitOf(EnemyKind k) {
 void WorldScene::sendWave() {
   if (campaignLevel && waves.state != WaveDirector::State::Idle && waves.state != WaveDirector::State::Won) {
     int bonus = waves.callEarly();
-    if (bonus > 0) { enemies.embers += bonus; notify::push(notify::Embers, TextFormat("+%d embers", bonus), "Called the wave early", "early"); }
+    if (bonus > 0) { enemies.embers += bonus; sound::play("wave_early", 0.9f);
+      notify::push(notify::Embers, TextFormat("+%d embers", bonus), "Called the wave early", "early"); }
     return;
   }
   enemies.testWave(hash64(seed + (uint64_t)simT));   // sandbox: a test wave
@@ -156,11 +157,13 @@ void WorldScene::gameUpdate(float dt) {
         if (bot) botWaveStarted();
         if (!bot) beat(StoryBeat::WaveStart, ev.wave);
         showWaveBanner(waves.current().boss ? 3 : ev.wave + 1 == waves.total() ? 2 : 0, ev.wave, waves.current().name);
+        sound::play(ev.wave + 1 == waves.total() ? "wave_final" : "wave_started", 0.95f);
         break;
       case WaveDirector::Event::NewEnemy: notify::push(notify::NewEnemy, std::string("New enemy: ") + ev.text, traitOf(ev.kind)); break;
       case WaveDirector::Event::NewTier: notify::push(notify::NewEnemy, ev.text, TextFormat("An enhanced %s: %.2gx health", enemyDef(ev.kind).name, tierDef(ev.tier).hp)); break;
       case WaveDirector::Event::Boss: notify::push(notify::Boss, std::string("Boss: ") + ev.text, "It will not stop at the road's end."); break;
       case WaveDirector::Event::Cleared: {
+        sound::play("wave_cleared", 0.9f);
         int bonus = std::max(1, (int)std::lround(clearBonus(ev.wave) * enemies.bountyMul));   // thins with the bounty
         enemies.embers += bonus;
         if (ev.wave + 1 < waves.total()) showWaveBanner(1, ev.wave, TextFormat("+%d embers    the next wave in %ds", bonus, (int)std::ceil(waves.countdownTotal)));
@@ -173,6 +176,7 @@ void WorldScene::gameUpdate(float dt) {
   if (enemies.leakDamage > 0 && heartWarn < 3) {
     int dmg = enemies.leakDamage; enemies.leakDamage = 0;
     lives = std::max(0, lives - dmg);
+    sound::play("heart_breach", 1.0f, 0, 1, 0.15f, "breach");
     notify::pushCount(notify::HeartHurt, "leak", dmg, "Heartflame  -%d", TextFormat("%d of %d left", lives, maxLives));
     heartFlash = 1;
     if (lives == 0) {
@@ -187,6 +191,13 @@ void WorldScene::gameUpdate(float dt) {
     heartOutT += dt;
     if (heartOutT < 6) fx.smoke(map.heart, 30 + std::min(heartOutT, 2.0f) * 10, heartOutT < 1.6f ? 2 : 4, 10 + heartOutT * 3);
     if (heartOutT > 1.6f && heartOutT - dt <= 1.6f) { fx.smoke(map.heart, 40, 60, 22); fx.dustRing(map.heart, 60, false); }   // the last of it: a great plume
+  }
+  {   // Heartflame + rift + march loops follow lives/waves/enemy count
+    const float hfrac = maxLives > 0 ? lives / (float)maxLives : 1.0f;
+    sound::loopSet("heart_crackle", heartOutT >= 0 ? 0.0f : 0.75f);
+    sound::loopSet("heartbeat_low", (heartOutT < 0 && hfrac <= 0.5f && hfrac > 0.25f) ? 0.9f : 0.0f);
+    sound::loopSet("heartbeat_critical", (heartOutT < 0 && hfrac <= 0.25f) ? 0.95f : 0.0f);
+    // (enemy march/rift loop channels removed with the enemy sound set)
   }
 }
 
@@ -569,7 +580,7 @@ void WorldScene::drawHome() {
 // (top right), the Enemy Encyclopedia (bottom right). Esc goes back to the title.
 void WorldScene::drawMapUi() {
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  const bool sheet = heroesOpen || upgradesOpen || bestiaryOpen;
+  const bool sheet = heroesOpen || upgradesOpen || bestiaryOpen || settingsOpen;
   if (sheet) {   // the gem screens stand on the map, blurred
     if (!blurTex.id) { overworld.render(false); captureBlur(); }
     ui::setDark(overworld.viewDarkness());
@@ -587,7 +598,7 @@ void WorldScene::drawMapUi() {
   // Three flat pedestals, each with what it opens standing on it: a tower, your hero, a foe.
   const float boxS = 38.0f * p, side = 19.0f * p + 14;
   struct Corner { Vector2 base; bool* open; int id; };
-  Corner cs[] = { { { side, boxS + 16 }, &upgradesOpen, 0 },
+  Corner cs[] = { { { side, SH - 13.0f * p - 14 }, &upgradesOpen, 0 },   // bottom left (back stands top left)
                   { { SW - side, boxS + 16 }, &heroesOpen, 1 },
                   { { SW - side, SH - 13.0f * p - 14 }, &bestiaryOpen, 2 } };
   for (Corner& k : cs) {
@@ -606,6 +617,7 @@ void WorldScene::drawMapUi() {
     else if (k.id == 1) { if (art.heroes.ok) stand(R.atlas[art.heroes.first[std::clamp(meta().hero, 0, HEROES - 1)] + (int)(uiT * 1.6f) % 2], fh * 0.95f); }   // direction 0: toward the camera
     else { const float eh = fh * 0.66f; enemyPortrait(lore(0).kind, 0, { cx, feet - eh * 0.5f + fh * 0.02f }, eh); }
   }
+  if (live && pui::iconButton({ pui::snap(SW * 0.05f), pui::snap(SH * 0.075f) }, pui::G_LEFT, false, uiT)) { screen = Screen::Home; sound::play("ui_back", 0.85f); }   // back home, as on the sheets
   if (live && !overworld.editing) overworld.drawStrip(SW / 2, pui::snap(SH - 36), std::round(std::min(560.0f, SW * 0.38f)));   // the road in one bar, bottom centre
   if (devUi) {
     if (ui::button({ SW / 2 - 80, 20, 160, 46 }, overworld.editing ? "Done" : "Edit map", overworld.editing ? ui::Primary : ui::Normal, live)) overworld.editing = !overworld.editing;
@@ -705,90 +717,72 @@ void WorldScene::drawLoading() {
   loadingShown = true;
 }
 
-void WorldScene::drawSettings() {
-  // Only what a player would change. A quiet veil over whatever is behind, the word in the pixel
-  // face, then rows: the name on the left, its choices on the right as plain words (the chosen one
-  // gilt, underlined). Quality sets the rest (shadows, reflections, glow, grass, surroundings).
-  const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
-  const int p = pui::P();
-  DrawRectangleGradientV(0, 0, (int)SW, (int)SH, { 10, 8, 14, 200 }, { 18, 12, 10, 225 });
-  const float colW = std::min(SW - 80, 720.0f), L = std::round(SW / 2 - colW / 2), R = L + colW;
-  const float rowH = 50, top = std::round(SH / 2 - (11 * rowH + 150) / 2);
-  {
-    const int oldFace = ui::face();
-    ui::setFace(-1);
-    ui::text("SETTINGS", SW / 2, top, 60, { 240, 226, 200, 240 }, 1, true);
-    ui::setFace(oldFace);
-  }
-  const Vector2 m = GetMousePosition();
-  // one row: its name, then its choices right-aligned; returns the choice clicked (or `cur`)
-  auto row = [&](float y, const char* name, const char* const* opt, int n, int cur) {
-    pui::label(name, L, y, 20, { 226, 214, 196, 255 });
-    float x = R;
-    int out = cur;
-    for (int k = n - 1; k >= 0; k--) {
-      const float w = ui::measure(opt[k], 20).x;
-      x -= w;
-      const Rectangle hit = { x - 10, y - 20, w + 20, 40 };
-      const bool hot = CheckCollisionPointRec(m, hit);
-      if (hot) ui::markConsumed();
-      const bool on = k == cur;
-      const Color c = on ? Color{ 255, 222, 150, 255 } : hot ? Color{ 240, 228, 208, 255 } : Color{ 150, 140, 130, 255 };
-      pui::label(opt[k], x, y, 20, c);
-      if (on) DrawRectangle((int)x, (int)(y + 16), (int)w, std::max(2, p - 1), { 230, 180, 90, 230 });
-      if (hot && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) out = k;
-      x -= 34;
+// The staged reveal's dressing (see Analysis/LoadingReveal.md): seven stages, each LOAD_STAGE_T
+// seconds — camera, plain, grass, path, terrain, environment, UI. Stages 2-3 draw onto the plain
+// (grass speckles grow, the road draws itself); terrain lifts a veil off the real painted ground;
+// environment and UI submit in their own stages. Screen-space, gone when pendingLevel clears.
+void WorldScene::drawLoadReveal() {
+  loadingShown = true;   // frame()'s build gate waits for a loading screen to have shown (drawLoading did this)
+  const int SW = GetScreenWidth(), SH = GetScreenHeight();
+  const int st = loadStageI;
+  const float sf = std::clamp(loadStageT / LOAD_STAGE_T, 0.0f, 1.0f);   // fraction through this stage
+  if (st < 4) {   // camera / plain / grass / path, over the painting ground
+    static const Color PLAIN[5] = { { 122, 170, 94, 245 }, { 150, 162, 98, 245 }, { 96, 140, 86, 245 }, { 152, 160, 104, 245 }, { 128, 134, 108, 245 } };
+    const Color plain = world == World::Dark ? Color{ 76, 68, 100, 245 } : PLAIN[(int)map.biome % 5];
+    DrawRectangle(0, 0, SW, SH, plain);
+    const float gn = st < 2 ? 0.0f : st == 2 ? sf : 1.0f;   // grass speckles (world-seeded), grown across their stage
+    const int n = (int)(gn * 800);
+    for (int i = 0; i < n; i++) {
+      uint32_t h = (uint32_t)(i + 1) * 2654435761u; h ^= h >> 13; h *= 2246822519u; h ^= h >> 15;
+      Vector2 w = { (h % 10000) / 10000.0f * map.W, ((h >> 10) % 10000) / 10000.0f * map.H };
+      const Vector2 s = GetWorldToScreen2D(w, cam);
+      if (s.x < -4 || s.y < -4 || s.x > SW + 4 || s.y > SH + 4) continue;
+      const Color c = (h & 1) ? Color{ 88, 138, 70, 200 } : Color{ 168, 196, 116, 200 };
+      DrawRectangle((int)s.x, (int)s.y, 3, 3, c);
     }
-    return out;
-  };
-  auto section = [&](float y, const char* name) {
-    pui::label(name, L, y, 12, { 200, 160, 90, 230 });
-    const float w = ui::measure(name, 12).x;
-    for (float x = L + w + 14; x < R; x += 3 * p) DrawRectangle((int)x, (int)y, p, std::max(1, p / 2), { 200, 160, 90, 90 });
-  };
-  static const char* ONOFF[] = { "Off", "On" };
-  float y = top + 90;
-  section(y, "DISPLAY"); y += 40;
-  {
-    static const char* DM[] = { "Window", "Fullscreen" };
-    const int cur = gfx.fullscreen ? 1 : 0, n = row(y, "Screen", DM, 2, cur);
-    if (n != cur) { gfx.fullscreen = n == 1; app.setFullscreen(gfx.fullscreen); gfx.save("settings.cfg"); }
-    y += rowH;
-    static const char* PRE[] = { "Low", "Medium", "High" };
-    const int sel = gfx.preset <= 2 ? gfx.preset : -1, ns = row(y, "Quality", PRE, 3, sel);
-    if (ns != sel) { const int og = gfx.grass, os = gfx.surroundings; gfx.applyPreset(ns); applyGfx(og != gfx.grass || os != gfx.surroundings); }
-    y += rowH + 18;
-  }
-  section(y, "COMFORT"); y += 40;
-  {
-    static const char* PART[] = { "Off", "Reduced", "Full" };
-    const int np = row(y, "Particles", PART, 3, gfx.particles);
-    if (np != gfx.particles) { gfx.particles = np; gfx.preset = GfxSettings::Custom; applyGfx(false); }
-    y += rowH;
-    struct T { const char* n; bool* v; };
-    const T ts[] = { { "Weather", &gfx.weather }, { "Day and night", &gfx.timeOfDay }, { "Soft focus at the edges", &gfx.tilt } };
-    for (const T& t : ts) {
-      const int cur = *t.v ? 1 : 0, n = row(y, t.n, ONOFF, 2, cur);
-      if (n != cur) { *t.v = n == 1; gfx.preset = GfxSettings::Custom; applyGfx(false); }
-      y += rowH;
+    const float rf = st < 3 ? 0.0f : sf;   // path: the road draws itself across its stage
+    const auto& road = map.roadLine;
+    if (rf > 0 && road.size() > 1) {
+      const int upto = std::max(2, (int)(road.size() * rf));
+      const float lw = std::max(4.0f, 13.0f * cam.zoom);
+      for (int pass = 0; pass < 2; pass++) {
+        const Color c = pass == 0 ? Color{ 150, 122, 84, 235 } : Color{ 202, 176, 128, 235 };
+        const float wdt = pass == 0 ? lw + 4 : lw;
+        for (int i = 1; i < upto; i++) {
+          const Vector2 a = GetWorldToScreen2D(road[i - 1], cam), b = GetWorldToScreen2D(road[i], cam);
+          DrawLineEx(a, b, wdt, c);
+          DrawCircle((int)b.x, (int)b.y, wdt * 0.5f, c);
+        }
+      }
     }
-    y += 18;
+  } else if (st == 4) {   // terrain: veil lifts off the painted ground across the stage
+    DrawRectangle(0, 0, SW, SH, { 10, 8, 14, (unsigned char)(190 * (1.0f - sf)) });
   }
-  section(y, "SOUND"); y += 40;
-  {
-    static const char* VOL[] = { "Off", "Soft", "Medium", "Full" };
-    const int nm = row(y, "Music", VOL, 4, gfx.musicVol);
-    y += rowH;
-    const int ne = row(y, "Nature", VOL, 4, gfx.fxVol);
-    y += rowH;
-    if (nm != gfx.musicVol || ne != gfx.fxVol) {
-      gfx.musicVol = nm; gfx.fxVol = ne; gfx.save("settings.cfg");
-      sound::setVolumes(GfxSettings::level(nm), GfxSettings::level(ne));
-    }
+  // the card: rides the bottom, fading out through the UI stage (the last one)
+  const float fade = st < 6 ? 1.0f : 1.0f - sf;
+  if (fade <= 0) return;
+  const float overall = (st + sf) / 7.0f;
+  static const char* STAGE[] = { "Finding the camera", "Laying the plain", "Growing the grass", "Laying the path",
+                                 "Raising the terrain", "Filling the woods", "Lighting the lamps" };
+  const int si = st;
+  const float cw = 460, ch = 86, cx = std::round(SW / 2.0f - cw / 2), cy = std::round(SH - ch - 22);
+  const unsigned char A = (unsigned char)(235 * fade);
+  DrawRectangleRounded({ cx + 2, cy + 3, cw, ch }, 0.25f, 8, { 0, 0, 0, (unsigned char)(110 * fade) });
+  DrawRectangleRounded({ cx, cy, cw, ch }, 0.25f, 8, { 22, 17, 12, A });
+  DrawRectangleRoundedLinesEx({ cx, cy, cw, ch }, 0.25f, 8, 1.5f, { 176, 132, 60, A });
+  const int oldFace = ui::face(); ui::setFace(-1);
+  const LevelDesign* d = pendingLevel >= 1 ? levelDesign(pendingLevel) : nullptr;
+  const char* title = pendingLevel < 0 ? "SANDBOX" : d ? TextFormat("LEVEL %d — %s", pendingLevel, d->name) : TextFormat("LEVEL %d", pendingLevel);
+  ui::text(title, SW / 2.0f, cy + 12, 20, Fade(ui::GILT, fade), 1, true);
+  ui::text(STAGE[si], SW / 2.0f, cy + 38, 14, Fade(ui::CREAM, fade), 1, true);
+  ui::setFace(oldFace);
+  const int N = 12;   // coals, as on the hearth screen
+  const float cs = 8, gap = 6, rowW = N * cs + (N - 1) * gap, rx = std::round(SW / 2.0f - rowW / 2), ry = cy + ch - 16;
+  for (int i = 0; i < N; i++) {
+    const float lit = std::clamp(overall * N - i, 0.0f, 1.0f) * fade;
+    const Color c = { (unsigned char)(46 + 209 * lit), (unsigned char)(34 + 134 * lit), (unsigned char)(30 + 50 * lit), A };
+    DrawRectangle((int)(rx + i * (cs + gap)), (int)ry, (int)cs, (int)cs, c);
   }
-  const char* note = "Quality sets the shadows, reflections, glow, grass and the land around.";
-  pui::label(note, SW / 2, y + 4, 12, { 150, 140, 130, 220 }, 1);
-  if (pui::plateButton({ std::round(SW / 2 - 110), y + 40, 220, 56 }, "Done", pui::EMBER, true, 20)) settingsOpen = false;
 }
 
 // The pause menu: the level stops, the scene behind blurs, and four shields stand under the word
