@@ -641,35 +641,49 @@ void Overworld::render(bool chrome) {
       ellipse({ c0.x, c0.y - 1 }, R - 0.5f, (R - 0.5f) * K, { (unsigned char)(side.r * 0.8f), (unsigned char)(side.g * 0.8f), (unsigned char)(side.b * 0.8f), 255 }, true);
     } else {   // a stone lantern on a flagstone: base, post, a box with a window (lit when open), a stepped roof
       const float x = c0.x, y = c0.y;
-      ellipse({ x + 1, y + 1.5f }, 7, 7 * K, { 20, 16, 12, 80 }, false);                                  // contact shadow
-      ellipse({ x, y + 0.5f }, 6, 6 * K, side, false);                                                     // the flagstone
-      ellipse({ x, y + 0.5f }, 6, 6 * K, { 52, 40, 30, 200 }, true);
-      ellipse({ x, y - 0.5f }, 5, 5 * K, top, false);
-      // seen from above at an angle: every block shows its lit left face, its shaded right face, the
-      // corner between them toward the viewer, and its top
+      ellipse({ x + 1, y + 1.5f }, 9.5f, 9.5f * K, { 20, 16, 12, 80 }, false);                                  // contact shadow
+      ellipse({ x, y + 0.5f }, 8.5f, 8.5f * K, side, false);                                                     // the flagstone
+      ellipse({ x, y + 0.5f }, 8.5f, 8.5f * K, { 52, 40, 30, 200 }, true);
+      ellipse({ x, y - 0.5f }, 7.5f, 7.5f * K, top, false);
+      // Every block is a square turned 45 degrees, seen from above at the map's angle (K): its top is a
+      // diamond, its two faces slope down to the corner nearest the eye (lit left, shaded right).
       const Color rl = lerp({ 128, 112, 100, 255 }, { 80, 72, 96, 255 }), rd = lerp({ 76, 66, 62, 255 }, { 42, 38, 54, 255 }), rh = lerp({ 170, 152, 132, 255 }, { 112, 104, 136, 255 });
-      auto block = [&](int y0, int y1, int hw, Color L, Color E, Color Rr) {   // faces, rows y0..y1 (up is negative)
-        for (int yy = y0; yy <= y1; yy++) { px(x - hw, y + yy, hw, 1, L); px(x, y + yy, 1, 1, E); px(x + 1, y + yy, hw, 1, Rr); }
+      auto prism = [&](float a, float b, float h, Color L, Color E, Color Rr, Color T) {   // half-diagonal a, from height b, h tall
+        const int n = (int)std::ceil(a);
+        for (int cx2 = -n; cx2 <= n; cx2++) {
+          const float f = (a - std::abs((float)cx2)) * K;   // how far this column's corner comes toward the eye
+          if (f < 0) continue;
+          const int yTop = (int)std::lround(-b - h - f), yMid = (int)std::lround(-b - h + f), yBot = (int)std::lround(-b + f);
+          const Color face = cx2 < 0 ? L : cx2 > 0 ? Rr : E;
+          if (yBot > yMid) px(x + cx2, y + yMid, 1, (float)(yBot - yMid), face);
+          if (yMid > yTop) px(x + cx2, y + yTop, 1, (float)(yMid - yTop), T);
+          else px(x + cx2, y + yMid - 1, 1, 1, T);
+        }
       };
-      auto diamond = [&](int yc, int hw, Color c, Color hi) {   // a square top seen on the slant: two rows
-        px(x - hw + 1, y + yc - 1, 2 * hw - 1, 1, hi); px(x - hw, y + yc, 2 * hw + 1, 1, c);
+      auto pyramid = [&](float a, float b, float h, Color L, Color E, Color Rr) {   // eaves of half-diagonal a at height b, apex h above
+        const int n = (int)std::ceil(a);
+        for (int cx2 = -n; cx2 <= n; cx2++) {
+          const float d = std::abs((float)cx2), f = (a - d) * K;
+          if (f < 0) continue;
+          const int yTop = (int)std::lround(-b - h * (1 - d / a) - f * 0.35f), yBot = (int)std::lround(-b + f);
+          px(x + cx2, y + yTop, 1, (float)std::max(1, yBot - yTop), cx2 < 0 ? L : cx2 > 0 ? Rr : E);
+          px(x + cx2, y + yBot, 1, 1, rd);   // the eaves' shadowed lip
+        }
       };
-      block(-2, -1, 3, pl, ph, pd); diamond(-3, 3, top, ph);                                                  // the plinth
-      block(-7, -4, 1, pl, ph, pd);                                                                          // the post
-      px(x - 3, y - 8, 7, 1, pd); px(x - 3, y - 8, 3, 1, pl);                                                // the sill
-      block(-12, -9, 3, pl, ph, pd);                                                                         // the lantern box
       const float fl = nd.open ? 0.8f + 0.2f * std::sin(t * 9 + i) : 0;
       const Color win = nd.open ? Color{ 255, (unsigned char)(196 + 40 * fl), (unsigned char)(110 + 50 * fl), 255 } : lerp({ 40, 36, 36, 255 }, { 70, 56, 110, 255 });
       const Color winR = nd.open ? Color{ 232, (unsigned char)(140 + 30 * fl), 70, 255 } : lerp({ 30, 28, 28, 255 }, { 54, 44, 88, 255 });
-      px(x - 2, y - 11, 2, 2, win); px(x + 1, y - 11, 2, 2, winR);                                           // a window on each face
-      if (nd.open) px(x - 1, y - 11, 1, 1, { 255, 248, 220, 255 });
-      px(x - 5, y - 13, 11, 1, rd);                                                                          // the eaves' dark edge
-      for (int k = 0; k < 5; k++) {                                                                          // the roof: a pyramid, lit on the left slope
-        const int hw = 4 - k;
-        px(x - hw, y - 14 - k, hw, 1, k == 0 ? rl : rh); px(x, y - 14 - k, 1, 1, rh); px(x + 1, y - 14 - k, hw, 1, rl);
-        if (hw > 1) { px(x + hw, y - 14 - k, 1, 1, rd); }
+      prism(6.0f, 0, 3, pl, ph, pd, top);                  // the plinth
+      prism(2.2f, 3, 7, pl, ph, pd, ph);                   // the post
+      prism(4.6f, 10, 1, pl, ph, pd, top);                 // the sill
+      prism(4.0f, 11, 5, pl, ph, pd, ph);                  // the lantern box
+      for (int cx2 = -3; cx2 <= 3; cx2++) {                // its windows, one on each face, following the slope
+        if (cx2 == 0) continue;
+        const float f = (4.0f - std::abs((float)cx2)) * K;
+        px(x + cx2, y + std::lround(-11 - 3 + f), 1, 3, cx2 < 0 ? win : winR);
       }
-      px(x, y - 19, 1, 1, ph);                                                                               // the finial
+      pyramid(6.0f, 17.5f, 7, rh, rh, rl);                 // the roof, its eaves just over the box
+      px(x, y - 25, 1, 1, ph);                             // the finial
     }
     if (boss) {
       // a ring of standing stones round the plinth (the back ones first)
@@ -713,7 +727,7 @@ void Overworld::render(bool chrome) {
     }
     if (nd.open && !boss) {   // the window's glow, round the lantern only
       BeginBlendMode(BLEND_ADDITIVE);
-      const Vector2 g = S({ c0.x + 0.5f, c0.y - 10.5f });
+      const Vector2 g = S({ c0.x + 0.5f, c0.y - 13.5f });
       DrawCircleGradient((int)g.x, (int)g.y, (6 + 1.5f * pulse0) * scale, { 255, 170, 80, (unsigned char)(70 + 30 * pulse0) }, { 0, 0, 0, 0 });
       EndBlendMode();
     }

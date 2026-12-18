@@ -55,8 +55,8 @@ const UpStep& heroStep(int hero, int step);
 inline float heroUpMul(int up) { return up >= 5 ? 1.5f : up >= 1 ? 1.2f : 1.0f; }
 
 // ---------------------------------------------------------------- the saved state
-/** For now (testing): every map level open and every hero yours. Not saved: turning it off restores the real progress. */
-inline constexpr bool UNLOCK_ALL = true;
+/** Testing only: every map level open and every hero yours. Not saved: off, the real progress shows. */
+inline constexpr bool UNLOCK_ALL = false;
 
 struct Meta {
   static constexpr int FIRST_WIN = 3, PER_FLAME = 2;
