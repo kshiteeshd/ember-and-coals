@@ -393,6 +393,11 @@ void MeadowField::setStyles(Shader sh) {
 
 void MeadowField::render(const Camera2D& cam, int w, int h, float time, float wind, Vector2 sunShadow, Texture2D groundAlbedo, Rectangle world) {
   if (!ready() || grow <= 0.01f) return;
+  // the costliest pass in a frame: with the camera still, the sway is redrawn every other frame
+  // (30 a second at 60 fps); any camera move, resize or growth redraws at once
+  const bool still = fbo && w == tw && h == th && cam.target.x == lastCam.target.x && cam.target.y == lastCam.target.y && cam.zoom == lastCam.zoom && cam.offset.x == lastCam.offset.x && grow >= 1;
+  lastCam = cam;
+  if (still && (++skipN & 1)) return;
   ensureTargets(w, h);
   ensureClumps();
   // ---- pass 1: every clump, once

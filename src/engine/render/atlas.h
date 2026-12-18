@@ -50,6 +50,9 @@ public:
   const Sprite& operator[](int id) const { return sprites[id]; }
   /** The albedo alpha of a sprite's texel (x, y within it), 0..255 (CPU copy; for breaking it apart). */
   unsigned char alphaAt(int id, int x, int y) const;
+  /** A sprite's texel (x, y within it) from the CPU copies: albedo, and the packed normal (r, g = n.xy, b = bump). Out of range: clear. */
+  Color albedoAt(int id, int x, int y) const;
+  Color normalAt(int id, int x, int y) const;
   int count() const { return (int)sprites.size(); }
 
   Texture2D albedo{}, normal{};          // page 0 (world art; grass tufts must live here)

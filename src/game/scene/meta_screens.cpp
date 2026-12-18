@@ -6,11 +6,14 @@
 #include "game/meta/bestiary.h"
 #include "game/scene/world_scene.h"
 #include "game/towers/roster.h"
+#include "game/towers/towers.h"
+#include "game/enemies/enemy_art.h"
 #include "game/ui/pixui.h"
 #include "game/ui/theme.h"
 #include "rlgl.h"
 #include "raymath.h"
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <string>
 
@@ -115,7 +118,7 @@ bool sheetTop(const char* title, float t, const char* right = nullptr) {
 }
 
 /** A stat: its name, a plain thick bar on a 1-100 scale (base in `c`, then gilt up to `now`), the number. */
-void statBar(const char* name, float x, float right, float y, float base, float now, Color c) {
+void statBar(const char* name, float x, float right, float y, float base, float now, Color c, int shown = -1) {   // shown: the number printed (the 1-500 scale), else the bar's own
   const int p = pui::P();
   const float bx = x + 130, bw = right - x - 130 - 56, bh = 3.0f * p;
   pixelText(name, x, y, 20, Fade(ui::CREAM, 0.6f), 0);
@@ -124,7 +127,7 @@ void statBar(const char* name, float x, float right, float y, float base, float 
   DrawRectangle((int)bx, (int)top, (int)bw, (int)bh, Fade(ui::CREAM, 0.08f));
   DrawRectangle((int)bx, (int)top, (int)pui::snap(bw * b0 / 100), (int)bh, c);
   if (b1 > b0) DrawRectangle((int)(bx + pui::snap(bw * b0 / 100)), (int)top, (int)pui::snap(bw * (b1 - b0) / 100), (int)bh, ui::GILT);
-  pixelText(TextFormat("%d", (int)std::lround(b1)), right, y, 20, Fade(ui::CREAM, 0.85f), 2);
+  pixelText(TextFormat("%d", shown >= 0 ? shown : (int)std::lround(b1)), right, y, 20, Fade(ui::CREAM, 0.85f), 2);
 }
 
 /** Lines `s` takes wrapped to `w` at `size`. */
@@ -384,7 +387,14 @@ void WorldScene::drawUpgrades() {
     const Rectangle box = { rx, y, rw, std::round(22 + 34 + lineCount(blurb.c_str(), tw, 16) * 22.0f + 22) };
     glass(box);
     ui::text(ti.verb, rx + 24, box.y + 22, 20, ti.tint);
-    ui::text(TextFormat("%d embers", ti.cost), rr - 24, box.y + 25, 16, ui::DIM, 2);
+    {   // the cost, and the damage per blow at levels I-III on the 1-500 scale
+      int d1 = 0, d3 = 0;
+      if (t == TW_KEEP) { d1 = (int)arrowStats(1, 0).damage; d3 = (int)arrowStats(3, 0).damage; }
+      else if (t == TW_MORTAR) { d1 = (int)mortarStats(1, 0).damage; d3 = (int)mortarStats(3, 0).damage; }
+      else if (t == TW_STORM) { d1 = (int)stormStats(1, 0).damage; d3 = (int)stormStats(3, 0).damage; }
+      else if (t == TW_BIGTOP) { d1 = (int)bigTopStats(1).damage; d3 = (int)bigTopStats(3).damage; }
+      ui::text(d1 ? TextFormat("%d embers   %d-%d a blow", towerBuildCost(t), d1, d3) : TextFormat("%d embers", towerBuildCost(t)), rr - 24, box.y + 25, 16, ui::DIM, 2);
+    }
     wrap(blurb.c_str(), rx + 24, box.y + 56, tw, 16, Fade(ui::CREAM, 0.8f), false, 22);
     y = box.y + box.height + 30;
   }
@@ -470,12 +480,12 @@ void WorldScene::drawHeroes() {
       maxReach = std::max(maxReach, e.range); maxPace = std::max(maxPace, e.speed);
     }
     const float mul = heroUpMul(up), dps = d.damage / d.rate;
-    struct Stat { const char* n; float base, now; };
-    const Stat st[] = {
-      { "HEALTH", 92 * d.hp / maxHp, 92 * d.hp * mul / maxHp }, { "DAMAGE", 92 * dps / maxDps, 92 * dps * mul / maxDps },
-      { "REACH", 84 * d.range / maxReach, 84 * d.range / maxReach }, { "PACE", 84 * d.speed / maxPace, 84 * d.speed / maxPace },
+    struct Stat { const char* n; float base, now; int shown; };
+    const Stat st[] = {   // health and damage per blow as numbers on the 1-500 scale; reach and pace as bars
+      { "HEALTH", d.hp / 5, d.hp * mul / 5, (int)std::lround(d.hp * mul) }, { "DAMAGE", 92 * dps / maxDps, 92 * dps * mul / maxDps, (int)std::lround(d.damage * mul) },
+      { "REACH", 84 * d.range / maxReach, 84 * d.range / maxReach, -1 }, { "PACE", 84 * d.speed / maxPace, 84 * d.speed / maxPace, -1 },
     };
-    for (const Stat& s : st) { statBar(s.n, rx, rr, y, s.base, s.now, d.tint); y += 38; }
+    for (const Stat& s : st) { statBar(s.n, rx, rr, y, s.base, s.now, d.tint, s.shown); y += 38; }
   }
   y += 10;
   // ---- one glass box: how it fights, its skill, its story
@@ -517,7 +527,7 @@ void WorldScene::drawBestiary() {
   const float SW = (float)GetScreenWidth(), SH = (float)GetScreenHeight();
   int met = 0;
   bool seenK[LORE_PAGES] = {};
-  for (int i = 0; i < LORE_PAGES; i++) { seenK[i] = UNLOCK_ALL || (meta().seen & (1u << (int)lore(i).kind)); met += seenK[i]; }
+  for (int i = 0; i < LORE_PAGES; i++) { seenK[i] = (meta().seen & (1u << (int)lore(i).kind)) || (std::getenv("EW_SEENSOME") && i % 3 != 2); met += seenK[i]; }   // (dev: EW_SEENSOME for a capture)   // only foes seen on screen (not opened by UNLOCK_ALL)
   if (sheetTop("ENEMY ENCYCLOPEDIA", uiT, TextFormat("%d / %d MET", met, LORE_PAGES))) { bestiaryOpen = false; return; }
   {   // the art of the foes met
     bool changed = false;
@@ -531,23 +541,43 @@ void WorldScene::drawBestiary() {
   const EnemyDef& ed = enemyDef(L.kind);
   const bool seen = seenK[bookPage];
   const Color tint = { 196, 92, 70, 255 };
-  // ---- left: the foe, and every foe beneath
-  const float lx = std::round(SW * 0.28f), floorY = std::round(SH * 0.56f);
-  BeginBlendMode(BLEND_ADDITIVE);
-  DrawCircleGradient((int)lx, (int)(floorY - SH * 0.14f), SH * 0.26f, { 40, 18, 22, 255 }, { 0, 0, 0, 255 });
-  EndBlendMode();
-  DrawEllipse((int)lx, (int)floorY, SH * 0.1f, SH * 0.024f, { 0, 0, 0, 90 });
-  const float eh = SH * (L.kind == EnemyKind::ElderBramble ? 0.34f : 0.26f);
-  if (seen) enemyPortrait(L.kind, 0, { lx, floorY - eh * 0.5f }, eh);
-  else pixelText("?", lx, floorY - SH * 0.12f, 60, Fade(ui::CREAM, 0.25f), 1);
-  const int pick = portraits(LORE_PAGES, bookPage, lx, std::round(SH * 0.67f), 10, 21, 52, [&](int k, Vector2 c, float r) {
-    if (seenK[k]) enemyPortrait(lore(k).kind, 0, { c.x, c.y + r * 0.15f }, r * 1.5f);
-    else pixelText("?", c.x, c.y, 20, Fade(ui::CREAM, 0.3f), 1);
-  }, seenK);
-  if (pick >= 0) bookPage = pick;
+  // ---- left: every foe as a tile in one grid; a met foe stands in its tile, an unmet one keeps a
+  // dark place with a question mark
+  {
+    constexpr int COLS = 6, ROWS = (LORE_PAGES + COLS - 1) / COLS;
+    const float gx0 = std::round(SW * 0.06f), gw = std::round(SW * 0.40f), gy0 = std::round(SH * 0.17f), gh = std::round(SH * 0.76f);
+    const float gap = 10, tile = std::floor(std::min((gw - gap * (COLS - 1)) / COLS, (gh - gap * (ROWS - 1)) / ROWS));
+    const float ox = std::round(gx0 + (gw - (tile * COLS + gap * (COLS - 1))) / 2);
+    const Vector2 m = GetMousePosition();
+    for (int i = 0; i < LORE_PAGES; i++) {
+      const Rectangle r = { ox + (i % COLS) * (tile + gap), gy0 + (i / COLS) * (tile + gap), tile, tile };
+      const bool hot = CheckCollisionPointRec(m, r), cur = i == bookPage;
+      DrawRectangleRec(r, seenK[i] ? Color{ 30, 22, 22, 235 } : Color{ 16, 13, 14, 220 });
+      if (seenK[i]) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawCircleGradient((int)(r.x + tile / 2), (int)(r.y + tile * 0.6f), tile * 0.5f, cur || hot ? Color{ 60, 30, 20, 255 } : Color{ 30, 16, 12, 255 }, { 0, 0, 0, 255 });
+        EndBlendMode();
+        BeginScissorMode((int)r.x, (int)r.y, (int)tile, (int)tile);   // a wide foe stays in its tile
+        enemyPortrait(lore(i).kind, 0, { r.x + tile / 2, r.y + tile * 0.52f }, tile * (lore(i).kind == EnemyKind::ElderBramble ? 0.9f : 0.74f));
+        EndScissorMode();
+      } else pixelText("?", r.x + tile / 2, r.y + tile / 2, 20, Fade(ui::CREAM, 0.22f), 1);
+      DrawRectangleLinesEx(r, cur ? 2.0f : 1.0f, cur ? ui::GILT : hot ? Fade(ui::GILT, 0.55f) : Fade(ui::GILT, 0.14f));
+      if (hot && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && i != bookPage) { bookPage = i; sound::play("ui_click_1", 0.6f); }
+    }
+  }
   // ---- right: who it is
-  const float rx = std::round(SW * 0.52f), rw = std::round(SW * 0.40f), rr = rx + rw;
-  float y = std::round(SH * 0.19f);
+  const float rx = std::round(SW * 0.52f), rw = std::round(SW * 0.42f), rr = rx + rw;
+  float y = std::round(SH * 0.17f);
+  {   // the foe in view, large, in a pool of light
+    const float ph = std::round(SH * 0.22f), pcx = std::round(rx + rw / 2), floorY = y + ph - 8;
+    BeginBlendMode(BLEND_ADDITIVE);
+    DrawCircleGradient((int)pcx, (int)(floorY - ph * 0.4f), ph * 0.62f, seen ? Color{ 52, 24, 22, 255 } : Color{ 18, 12, 14, 255 }, { 0, 0, 0, 255 });
+    EndBlendMode();
+    DrawEllipse((int)pcx, (int)floorY, ph * 0.36f, ph * 0.08f, { 0, 0, 0, 100 });
+    if (seen) enemyPortrait(L.kind, 0, { pcx, floorY - ph * 0.44f }, ph * (L.kind == EnemyKind::ElderBramble ? 1.1f : 0.86f));
+    else pixelText("?", pcx, floorY - ph * 0.45f, 60, Fade(ui::CREAM, 0.25f), 1);
+    y += ph + 44;
+  }
   pixelText(seen ? ed.name : "Unknown", rx, y, 60, seen ? ui::CREAM : Fade(ui::CREAM, 0.4f), 0);
   y += 50;
   ui::text(seen ? L.kindLine : "Not yet met", rx, y, 20, seen ? tint : ui::DIM);
@@ -556,10 +586,16 @@ void WorldScene::drawBestiary() {
   // the scales: the toughest, fastest and best-armoured foes sit a little under the top
   float maxHp = 0, maxSp = 0, maxAr = 0;
   for (int k = 0; k < ENEMY_KINDS; k++) { const EnemyDef& e = enemyDef((EnemyKind)k); maxHp = std::max(maxHp, std::sqrt(e.hp)); maxSp = std::max(maxSp, e.speed); maxAr = std::max(maxAr, e.armor); }
-  const float hpV = seen ? 92 * std::sqrt(ed.hp) / maxHp : -1, spV = seen ? 92 * ed.speed / maxSp : -1, arV = !seen ? -1 : maxAr > 0 ? 92 * ed.armor / maxAr : 0;
-  statBar("HEALTH", rx, rr, y, hpV, hpV, tint); y += 38;
+  (void)maxHp; (void)maxAr;
+  const float hpV = seen ? ed.hp / 5 : -1, spV = seen ? 92 * ed.speed / maxSp : -1, arV = seen ? ed.rating / 5 : -1;   // health and armour on the 1-500 scale
+  statBar("HEALTH", rx, rr, y, hpV, hpV, tint, (int)ed.hp); y += 38;
   statBar("SPEED", rx, rr, y, spV, spV, tint); y += 38;
-  statBar("ARMOUR", rx, rr, y, arV, arV, tint); y += 48;
+  statBar("ARMOUR", rx, rr, y, arV, arV, tint, (int)ed.rating); y += 38;
+  if (seen) {   // its stronger grades, on the same scale
+    pixelText("STRONGER", rx, y, 20, Fade(ui::CREAM, 0.6f), 0);
+    pixelText(TextFormat("ENHANCED %d    CROWNED %d", (int)tierHp(ed, ENHANCED), (int)tierHp(ed, SPECIAL)), rr, y, 20, Fade(ui::CREAM, 0.85f), 2);
+  }
+  y += 48;
   {   // the box: its strength and its weakness (or a note that it fills in)
     const float tw = rw - 48;
     const float h = seen ? 22 + 30 + lineCount(L.strength, tw, 16) * 22 + 18 + 30 + lineCount(L.weakness, tw, 16) * 22 + 22 : 22 + 22 + 22;

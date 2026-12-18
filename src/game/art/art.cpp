@@ -1,3 +1,4 @@
+#include "game/enemies/death_sheets.h"
 #include "game/art/art.h"
 #include "game/art/paint.h"
 #include <atomic>
@@ -46,6 +47,16 @@ bool ArtSet::ensureEnemy(EnemyKind k, int tier) {
   tier = folkKind(k) ? 0 : std::clamp(tier, 0, (int)ENHANCED);   // the crowned wear the enhanced sheet (drawn bigger); the folk have only their own
   if (!atlas || enemies.first[tier][(int)k]) return false;
   enemies.first[tier][(int)k] = pix3::addSheet(*atlas, enemySheet(k, world, pal, sun, tier));
+  return true;
+}
+
+bool ArtSet::ensureDeaths(EnemyKind k, int tier) {
+  tier = folkKind(k) ? 0 : std::clamp(tier, 0, (int)ENHANCED);
+  const int first = enemies.first[tier][(int)k];
+  if (!atlas || !first || enemies.death[DS_FALL][tier][(int)k]) return false;
+  const double t0 = GetTime();
+  for (int s = 0; s < DEATH_SHEETS; s++) enemies.death[s][tier][(int)k] = bakeDeathSheet(*atlas, first, enemyFrames(k), (DeathSheet)s);
+  if (std::getenv("EW_TIME")) std::printf("deaths %s: %.1f ms\n", kindKey(k), (GetTime() - t0) * 1000);
   return true;
 }
 

@@ -21,6 +21,7 @@ class Renderer;
  *  as its waves need them, see ArtSet::ensureEnemy). */
 struct EnemySheets {
   int first[ENEMY_TIERS][ENEMY_KINDS] = {};
+  int death[2][2][ENEMY_KINDS] = {};   // baked deaths [DeathSheet][tier: base, enhanced][kind] (ArtSet::ensureDeaths); 0 = not baked
   bool ok = false;
   int parachute = 0;   // the canopy sky-borne enemies drift down under
   int of(EnemyKind k, int tier) const { int s = first[std::clamp(tier, 0, (int)ENHANCED)][(int)k]; return s ? s : first[0][(int)k]; }

@@ -8,7 +8,7 @@ const TowerInfo INFO[TOWER_TYPES] = {
   { "keep", "Stone Keep", "Shoot", "Archers, one target at a time",
     "Archers pick their own targets and loose arcing arrows.|Reliable against anything, ground or air.", 1, 70, true, { 240, 194, 122, 255 } },
   { "mortar", "Cinder Mortar", "Lob", "Shells that burst where they land",
-    "Lobs a shell that bursts on impact, scorching all|around it. Cannot hit close in, or the sky.", 4, 120, true, { 255, 130, 60, 255 } },
+    "Lobs a shell that bursts on impact, scorching all|around it. Cannot hit close in, or the sky.", 4, 170, true, { 255, 130, 60, 255 } },
   { "storm", "Crystal Spire", "Chain", "Lightning that leaps foe to foe",
     "Zaps a bolt that leaps from foe to foe, ground or sky.|It charges while idle: the first strike hits hardest.", 6, 120, true, { 150, 200, 255, 255 } },
   { "bigtop", "Big Top", "Slow", "Pip slows foes, then sends them back",

@@ -81,8 +81,8 @@ void WorldScene::startCampaign(int n) {
     bool changed = false;
     for (int w = 0; w < plan.waves; w++)
       for (auto [t, k] : generateWave(plan, w, (int)map.rifts().size()).groups()) {
-        changed |= art.ensureEnemy(k, t);
-        if (k == EnemyKind::InkSlime) changed |= art.ensureEnemy(EnemyKind::Inklet, t);   // it splits into its own colour
+        changed |= art.ensureEnemy(k, t); changed |= art.ensureDeaths(k, t);
+        if (k == EnemyKind::InkSlime) { changed |= art.ensureEnemy(EnemyKind::Inklet, t); changed |= art.ensureDeaths(EnemyKind::Inklet, t); }   // it splits into its own colour
       }
     if (changed) R.atlas.upload();
   }
@@ -153,8 +153,6 @@ void WorldScene::gameUpdate(float dt) {
         // (no "Build your defence" banner: the players find their own way)
         break;
       case WaveDirector::Event::Started:
-        for (int k = 0; k < ENEMY_KINDS; k++) if (waves.current().count[k]) meta().seen |= 1u << k;   // the bestiary opens their pages
-        if (waves.current().count[(int)EnemyKind::InkSlime]) meta().seen |= 1u << (int)EnemyKind::Inklet;
         if (bot) botWaveStarted();
         if (!bot) beat(StoryBeat::WaveStart, ev.wave);
         showWaveBanner(waves.current().boss ? 3 : ev.wave + 1 == waves.total() ? 2 : 0, ev.wave, waves.current().name);
@@ -869,7 +867,8 @@ void WorldScene::drawPause() {
   ui::text("PAUSED", SW / 2, cy - 22.0f * p - 120, 60, { 240, 226, 200, 240 }, 1, true);
   ui::setFace(oldFace);
   struct S { pui::Glyph g; const char* name; };
-  static const S SH4[4] = { { pui::G_GEAR, "Settings" }, { pui::G_PLAY, "Resume" }, { pui::G_MAP, "World map" }, { pui::G_HOME, "Title" } };
+  static const S SH4[4] = { { pui::G_GEAR, "Settings" }, { pui::G_PLAY, "Resume" }, { pui::G_BACK, "Replay" }, { pui::G_MAP, "World map" } };
+  if (pui::iconButton({ pui::snap(SW * 0.05f), pui::snap(SH * 0.075f) }, pui::G_LEFT, false, uiT)) { paused = false; sound::play("ui_back", 0.85f); return; }   // back to the level, as on the sheets
   for (int i = 0; i < 4; i++) {
     const Vector2 c = { std::round(SW / 2 + (i - 1.5f) * gap), cy };
     const bool hot = Vector2Distance(GetMousePosition(), c) < 22.0f * p;
@@ -877,8 +876,8 @@ void WorldScene::drawPause() {
     if (!pui::roundShield(c, SH4[i].g)) continue;
     if (i == 0) settingsOpen = true;
     else if (i == 1) paused = false;
-    else if (i == 2) { paused = false; screen = Screen::Map; }   // the level selector
-    else { paused = false; screen = Screen::Home; }
+    else if (i == 2) { paused = false; if (campaignLevel) pendingLevel = campaignLevel; else newLevel(seed); }   // the level again, from the start
+    else { paused = false; screen = Screen::Map; }   // the level selector
   }
 }
 

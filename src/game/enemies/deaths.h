@@ -40,12 +40,13 @@ public:
   Particles* fx = nullptr;
   int glowSprite = 0; float glowTexel = 1;   // a plain white square: hot seams and embers glow in their own light
   /** A foe dies: `sprite` is its last frame (as drawn), `dir` the ground direction of the killing blow. */
-  void spawn(EnemyKind kind, int sprite, Vector2 pos, float alt, Hit hit, Vector2 dir, float scorch);
+  /** fall / cut: the baked sheets' first sprite for its facing (0: none), played instead of the Crush / Slice break-up. */
+  void spawn(EnemyKind kind, int sprite, Vector2 pos, float alt, Hit hit, Vector2 dir, float scorch, int fall = 0, int cut = 0);
   void update(float dt);
   void submit(Renderer& R) const;
-  void clear() { bodies.clear(); flames.clear(); }
+  void clear() { bodies.clear(); flames.clear(); played.clear(); }
   int pieces() const;
-  bool empty() const { return bodies.empty(); }
+  bool empty() const { return bodies.empty() && played.empty(); }
 
 private:
   struct Bit {
@@ -89,6 +90,8 @@ private:
     int events = 0;                        // one-shot effects done (bit flags)
   };
   std::vector<Body> bodies;
+  struct Played { int first = 0; Vector2 pos{}; float alt = 0, t = 0; bool cut = false; };   // a baked death sheet playing
+  std::vector<Played> played;
   struct Flame { float x, y, z, vx, vz, t, life, size, seed; Color hot; };   // a tongue of fire, drawn in light
   std::vector<Flame> flames;
   uint32_t seed = 0x51f3a7u;

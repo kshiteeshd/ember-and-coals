@@ -113,7 +113,7 @@ const TierDef& tierDef(int tier);
 int tierFromName(const std::string& s);
 inline float tierArmor(const EnemyDef& d, int tier) { return armorShare(d.rating + tierDef(tier).armor); }
 /** A foe's health on the scale: base as written; enhanced x2 capped at 400 (450 for a boss); special 500. */
-inline float tierHp(const EnemyDef& d, int tier) { return tier >= SPECIAL ? 500.0f : tier == ENHANCED ? std::min(d.size >= 128 ? 450.0f : 400.0f, std::max(d.hp, d.hp * tierDef(tier).hp)) : d.hp; }
+inline float tierHp(const EnemyDef& d, int tier) { return tier >= SPECIAL ? std::max(500.0f, d.hp * 3.0f) : tier == ENHANCED ? d.hp * tierDef(tier).hp : d.hp; }   // enhanced x2.5; crowned above it
 /** How much of a slow or stun lands: bosses shrug half, the special grade two thirds. */
 inline float ccTake(const EnemyDef& d, int tier) { return tier >= SPECIAL ? 0.34f : d.size >= 128 ? 0.5f : 1.0f; }
 /** Renders the 16-direction animation sheet of one enemy kind for a world in a tier's colours

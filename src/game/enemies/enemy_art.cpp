@@ -58,19 +58,19 @@ const EnemyDef& enemyDef(EnemyKind k) {
     { "Wolf", 64, 8, 62, 105, false, 0, 11, 34, 0, 36, Trait::Pack },        // it never walks: a gallop
     { "Mongoose", 48, 8, 64, 35, false, 0, 6, 22, 0, 20, Trait::Slip },
     { "Bat", 48, 6, 54, 22, true, 40, 6, 30, 0, 16 },
-    // the folk of legend, and their stronger variants (about 2.3x the health, a little quicker, more armour)
+    // the folk of legend, and their stronger variants (2.5x the health, a little quicker, more armour)
     { "Ifrit", 64, 8, 34, 200, false, 0, 9, 30, 35, 54 },
-    { "Azure Ifrit", 64, 8, 37, 400, false, 0, 9, 30, 70, 54 },
+    { "Azure Ifrit", 64, 8, 37, 500, false, 0, 9, 30, 70, 54 },
     { "Magus", 64, 8, 27, 170, false, 0, 9, 24, 0, 56, Trait::Ward },
-    { "Umbral Magus", 64, 8, 29, 340, false, 0, 9, 24, 35, 56, Trait::Ward },
+    { "Umbral Magus", 64, 8, 29, 425, false, 0, 9, 24, 35, 56, Trait::Ward },
     { "Shinobi", 64, 8, 60, 100, false, 0, 8, 46, 0, 44, Trait::Dodge },
-    { "Crimson Shinobi", 64, 8, 68, 200, false, 0, 8, 46, 35, 44, Trait::Dodge },
+    { "Crimson Shinobi", 64, 8, 68, 250, false, 0, 8, 46, 35, 44, Trait::Dodge },
     { "Rakshasa", 64, 8, 23, 320, false, 0, 14, 32, 160, 60, Trait::Brute },
-    { "White Rakshasa", 64, 8, 25, 400, false, 0, 14, 32, 195, 60, Trait::Brute },
+    { "White Rakshasa", 64, 8, 25, 800, false, 0, 14, 32, 195, 60, Trait::Brute },
     { "Nehebkau", 64, 8, 31, 200, false, 0, 9, 30, 55, 54, Trait::Revive },
-    { "Blood Nehebkau", 64, 8, 34, 400, false, 0, 9, 30, 90, 54, Trait::Revive },
+    { "Blood Nehebkau", 64, 8, 34, 500, false, 0, 9, 30, 90, 54, Trait::Revive },
     { "Old Yogi", 64, 8, 36, 155, false, 0, 8, 26, 0, 42, Trait::Levitate },
-    { "Ember Yogi", 64, 8, 40, 310, false, 0, 8, 26, 35, 42, Trait::Levitate },
+    { "Ember Yogi", 64, 8, 40, 390, false, 0, 8, 26, 35, 42, Trait::Levitate },
   };
   // Sweeps only (tools): EW_KINDHP="thornboar:0.85,husk:0.9" tries other fixed values game-wide.
   static const bool tuned = [] {
@@ -93,15 +93,15 @@ const EnemyDef& enemyDef(EnemyKind k) {
 
 float enemyAttack(EnemyKind k, int tier) {
   // Damage per second to the hero or companion holding it, on the health scale. Set by hand per family
-  // (docs/BALANCE.md): small 5-7, medium 8-14, large 16-26, the boss 40; enhanced x1.6, crowned x2.5.
+  // (docs/BALANCE.md): small 5-7, medium 8-14, large 16-26, the boss 40; enhanced x2.5, crowned x3.
   static const float A[ENEMY_KINDS] = {
     6, 17, 0, 40, 5, 12,        // gloamling, husk, duskmoth, bramblehorn, skitterling, thornboar
     10, 12, 5, 11, 11, 9, 0,    // bog hopper, ink slime, inklet, bonewalker, shade, hollow hound, voidray
     10, 6, 10, 5, 0,            // elf, goblin, wolf, mongoose, bat
-    13, 21, 9, 16, 12, 19,      // ifrit, azure, magus, umbral, shinobi, crimson
-    24, 34, 13, 21, 9, 15,      // rakshasa, white, nehebkau, blood, yogi, ember yogi
+    13, 33, 9, 23, 12, 30,      // ifrit, azure, magus, umbral, shinobi, crimson (variants x2.5)
+    24, 60, 13, 33, 9, 23,      // rakshasa, white, nehebkau, blood, yogi, ember yogi
   };
-  return A[(int)k % ENEMY_KINDS] * (tier >= SPECIAL ? 2.5f : tier == ENHANCED ? 1.6f : 1.0f);
+  return A[(int)k % ENEMY_KINDS] * (tier >= SPECIAL ? 3.0f : tier == ENHANCED ? 2.5f : 1.0f);
 }
 
 bool darkKind(EnemyKind k) { return k >= EnemyKind::InkSlime && k <= EnemyKind::Voidray; }
@@ -931,8 +931,8 @@ const Tint ENHANCED_TINT[ENEMY_KINDS] = {
 const TierDef TIERS[ENEMY_TIERS] = {
   //  name        hp     speed  armour  ui colour
   { "Base",     1.00f, 1.00f, 0.00f, { 220, 220, 210, 255 } },
-  { "Enhanced", 2.00f, 1.10f,   35, { 235, 196,  96, 255 } },   // x2 health, capped at 400 (tierHp)
-  { "Crowned",  1.00f, 1.15f,  250, { 255, 120, 210, 255 } },   // the special grade: 500 health (tierHp)
+  { "Enhanced", 2.50f, 1.10f,   35, { 235, 196,  96, 255 } },   // x2.5 health and attack (tierHp, enemyAttack)
+  { "Crowned",  1.00f, 1.15f,  250, { 255, 120, 210, 255 } },   // the special grade: 500 health, or x3 (tierHp)
 };
 Color tintPx(Color c, const Tint& t) {
   if (!c.a) return c;

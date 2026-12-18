@@ -145,6 +145,16 @@ void Atlas::upload() {
   albedo = texA[0]; normal = texN[0];
 }
 
+static Color texelOf(const std::vector<Sprite>& sprites, const std::vector<Image>& pages, int id, int x, int y) {
+  if (id < 0 || id >= (int)sprites.size()) return { 0, 0, 0, 0 };
+  const Sprite& s = sprites[id];
+  if (x < 0 || y < 0 || x >= (int)s.src.width || y >= (int)s.src.height || s.page >= pages.size() || !pages[s.page].data) return { 0, 0, 0, 0 };
+  const Image& im = pages[s.page];
+  return ((const Color*)im.data)[(size_t)((int)s.src.y + y) * im.width + (int)s.src.x + x];
+}
+Color Atlas::albedoAt(int id, int x, int y) const { return texelOf(sprites, imgA, id, x, y); }
+Color Atlas::normalAt(int id, int x, int y) const { return texelOf(sprites, imgN, id, x, y); }
+
 unsigned char Atlas::alphaAt(int id, int x, int y) const {
   if (id < 0 || id >= (int)sprites.size()) return 0;
   const Sprite& s = sprites[id];

@@ -51,6 +51,7 @@ struct ArtSet {
   /** Generates an enemy kind's sheet in a strength tier's colours if missing (blue is made at boot);
    *  true if the atlas changed (call upload). */
   bool ensureEnemy(EnemyKind k, int tier);
+  bool ensureDeaths(EnemyKind k, int tier);   // its baked fall and cut sheets (after ensureEnemy)
 };
 
 /** Builds the library for a world (3D sheets for the picked styles) and uploads the atlas. */

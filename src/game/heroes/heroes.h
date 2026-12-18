@@ -84,7 +84,7 @@ public:
   float skillMax() const;         // the skill's full cooldown
   bool down() const { return respawnT > 0; }
   float respawnMax() const;
-  float scale() const { return aide ? 0.85f : 1.0f; }
+  float scale() const { return aide ? 0.935f : 1.1f; }   // the hero 10% larger than first drawn; the aide 85% of the hero
   void strike(Enemies& E, Particles& fx, int i, float dmg, Hit hit);
 
   /** The companion (upgrade II): an animal at the hero's side with one move of its own. Lion

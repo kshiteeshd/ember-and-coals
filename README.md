@@ -16,7 +16,7 @@ Download the latest zip from **Releases**, unzip it, and run `E&C.exe` (Windows 
 | Right click | cancel |
 | Wheel, WASD, middle drag | zoom, pan |
 | N | call the next wave early |
-| Esc | pause (settings, world map, title) |
+| Esc | pause (settings, replay, world map) |
 
 ## Build
 Needs CMake 3.24+, Ninja and Clang (LLVM-MinGW). raylib is fetched on the first configure.

@@ -80,6 +80,7 @@ private:
   int tw = 0, th = 0;
   Shader shVol{}, shAlb{}, shNrm{};
   float px = 2;
+  Camera2D lastCam{}; unsigned skipN = 0;   // render(): skip every other redraw while the camera is still
   int nStyles = 0;
   Vector4 sA[MAX_STYLES]{}, sB[MAX_STYLES]{}, sC[MAX_STYLES]{}, sD[MAX_STYLES]{}, sE[MAX_STYLES]{};
   Vector3 hi{}, fl[4]{};

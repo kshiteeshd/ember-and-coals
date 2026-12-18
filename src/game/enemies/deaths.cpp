@@ -1,3 +1,4 @@
+#include "game/enemies/death_sheets.h"
 #include "game/enemies/deaths.h"
 #include "engine/render/renderer.h"
 #include "game/fx/particles.h"
@@ -5,11 +6,14 @@
 #include "game/world/map.h"
 #include "raymath.h"
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
 namespace ew {
+constexpr float PLAY_END = 2.6f;   // a baked death: 0.57 s of frames, a rest, then it fades into the ground
 
 namespace {
 constexpr float G = 520;            // gravity, world px / s²
@@ -63,9 +67,16 @@ int Deaths::pieces() const { int n = 0; for (const Body& b : bodies) n += (int)b
 
 // ---------------------------------------------------------------- birth: the body broken into its pixels
 
-void Deaths::spawn(EnemyKind kind, int sprite, Vector2 pos, float alt, Hit hit, Vector2 dir, float scorch) {
+void Deaths::spawn(EnemyKind kind, int sprite, Vector2 pos, float alt, Hit hit, Vector2 dir, float scorch, int fall, int cut) {
   if (!atlas || sprite <= 0) return;
   const EnemyDef& d = enemyDef(kind);
+  static const char* force = std::getenv("EW_DEATH");   // dev: "fall" or "cut" for every death (captures)
+  if (force && (fall > 0 || cut > 0)) { const bool c = !std::strcmp(force, "cut") && cut > 0; played.push_back({ c ? cut : fall, pos, alt, 0, c }); return; }
+  if (const Death st = deathOf(kind, hit); (st == Death::Crush && fall > 0) || (st == Death::Slice && cut > 0)) {   // the baked sheet: falls over, or cut in two
+    played.push_back({ st == Death::Slice ? cut : fall, pos, alt, 0, st == Death::Slice });
+    if (fx) fx->gush(pos, alt, fluidOf(kind), d.size * 0.25f);
+    return;
+  }
   const Sprite& sp = (*atlas)[sprite];
   Body b;
   b.kind = kind; b.hit = hit; b.sprite = sprite; b.fluid = fluidOf(kind);
@@ -471,6 +482,8 @@ void Deaths::step(Body& b, float dt) {
 // ---------------------------------------------------------------- update and draw
 
 void Deaths::update(float dt) {
+  for (Played& p : played) { p.t += dt; p.alt = std::max(0.0f, p.alt - dt * 90); }
+  played.erase(std::remove_if(played.begin(), played.end(), [](const Played& p) { return p.t > PLAY_END; }), played.end());
   for (Flame& f : flames) {
     f.t += dt;
     f.vz *= std::exp(-dt * 2.2f);
@@ -582,6 +595,15 @@ void Deaths::update(float dt) {
 }
 
 void Deaths::submit(Renderer& R) const {
+  for (const Played& p : played) {   // its frames at 14 a second, then it lies a moment and sinks away
+    DrawItem it;
+    it.sprite = p.first + std::min(DEATH_FRAMES - 1, (int)(p.t * 14));
+    it.pos = { p.pos.x, p.pos.y - p.alt }; it.lift = p.alt; it.depth = depthAt(p.pos.y) + 0.2f;
+    it.shadow = p.alt > 0.5f ? 0.7f : 1; it.contact = 6;
+    const float out = std::clamp((p.t - (PLAY_END - 0.7f)) / 0.7f, 0.0f, 1.0f);
+    it.tint = { (unsigned char)(255 - 90 * out), (unsigned char)(255 - 100 * out), (unsigned char)(255 - 100 * out), (unsigned char)(255 * (1 - out)) };
+    R.draw(it);
+  }
   const Color charCol = { 46, 36, 34, 255 };
   if (glowSprite > 0)
     for (const Flame& f : flames) {   // a tongue: a wide hot base, narrowing, reddening to the tip; made of light only

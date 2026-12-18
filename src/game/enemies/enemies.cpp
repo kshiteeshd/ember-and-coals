@@ -1,3 +1,4 @@
+#include "game/enemies/death_sheets.h"
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -331,7 +332,10 @@ void Enemies::kill(size_t i) {
   int dir = ((int)std::lround(e.yaw / (TAU / 16)) % 16 + 16) % 16;
   if (sheets && sheets->ok && deaths.atlas) {   // broken into its own pixels, the way the killing blow decides
     deaths.fx = fx;
-    deaths.spawn(e.kind, sheets->of(e.kind, e.tier) + dir * enemyFrames(e.kind) + e.frame(), e.pos, e.alt, e.lastHit, e.flinchDir, e.scorch);
+    const int dt = folkKind(e.kind) ? 0 : std::clamp(e.tier, 0, (int)ENHANCED);
+    const int fall = sheets->death[DS_FALL][dt][(int)e.kind], cut = sheets->death[DS_CUT][dt][(int)e.kind];
+    deaths.spawn(e.kind, sheets->of(e.kind, e.tier) + dir * enemyFrames(e.kind) + e.frame(), e.pos, e.alt, e.lastHit, e.flinchDir, e.scorch,
+                 fall ? fall + dir * DEATH_FRAMES : 0, cut ? cut + dir * DEATH_FRAMES : 0);
   } else corpses.push_back({ e.kind, e.tier, e.pos, e.alt, 0, dir, e.frame(), 0 });
   if (kindling && e.burnT > 0 && !d.flying && kindled.size() < 16) kindled.push_back(e.pos);
   if (fx) {

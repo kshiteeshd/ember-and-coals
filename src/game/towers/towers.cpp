@@ -41,8 +41,8 @@ TowerStats arrowStats(int level, int spec) {
   return s;
 }
 int buildCost() { return (int)std::lround(70 * meta().keepCost()); }
-int upgradeCost(int toLevel) { return (int)std::lround((toLevel <= 2 ? 90 : 140) * meta().keepCost()); }
-int specCost(int) { return 200; }
+int upgradeCost(int toLevel) { return (int)std::lround((toLevel <= 2 ? 150 : 230) * meta().keepCost()); }
+int specCost(int) { return 320; }
 const char* specName(int s) { static const char* N[] = { "", "Fire Arrows", "Poison Arrows", "Exploding Arrows" }; return N[s % 4]; }
 const char* specBlurb(int s) {
   static const char* N[] = { "", "Sets foes burning: damage over 3 s.", "Venom stacks and slows by a third.", "Bursts on impact: hurts all nearby." };
@@ -124,13 +124,13 @@ float perchTopZ(int level) { static const float Z[3] = { 81, 95, 107 }; return Z
 
 float spireTipZ(int level) { static const float Z[3] = { 102, 117, 105 }; return Z[std::clamp(level, 1, 3) - 1]; }
 
-int towerBuildCost(int type) { return type == TW_MORTAR ? 120 : type == TW_STORM || type == TW_BIGTOP || type == TW_FIREFLY ? towerInfo(type).cost : buildCost(); }
+int towerBuildCost(int type) { return type == TW_MORTAR ? 170 : type == TW_STORM || type == TW_BIGTOP || type == TW_FIREFLY ? towerInfo(type).cost : buildCost(); }
 int towerUpgradeCost(int type, int toLevel) {
-  if (type == TW_BIGTOP) return toLevel <= 2 ? 100 : 160;   // III brings the wand
-  if (type == TW_FIREFLY) return toLevel <= 2 ? 110 : 150;
-  return type == TW_MORTAR ? (toLevel <= 2 ? 110 : 160) : type == TW_STORM ? (toLevel <= 2 ? 120 : 170) : upgradeCost(toLevel);
+  if (type == TW_BIGTOP) return toLevel <= 2 ? 160 : 260;   // III brings the wand
+  if (type == TW_FIREFLY) return toLevel <= 2 ? 170 : 240;
+  return type == TW_MORTAR ? (toLevel <= 2 ? 180 : 260) : type == TW_STORM ? (toLevel <= 2 ? 190 : 270) : upgradeCost(toLevel);
 }
-int towerSpecCost(int type, int s) { return type == TW_MORTAR ? 220 : specCost(s); }
+int towerSpecCost(int type, int s) { return type == TW_MORTAR ? 350 : specCost(s); }
 int towerSpecCount(int type) { return type == TW_MORTAR ? 2 : type == TW_STORM || type == TW_BIGTOP || type == TW_FIREFLY ? 0 : 3; }   // the Spire's specialisations: not designed yet
 const char* towerSpecName(int type, int s) {
   if (type == TW_STORM || type == TW_BIGTOP || type == TW_FIREFLY) return "";

@@ -368,7 +368,7 @@ void WorldScene::update(float dt) {
   fx.walkers.clear();
   for (const Enemy& e : enemies.all()) if (e.alt < 4 && e.hp > 0) fx.walkers.push_back({ e.pos.x, e.pos.y, enemyDef(e.kind).radius * 0.8f });
   { double q0 = GetTime(); fx.update(dt, simT, map, view, art); profT[0] += GetTime() - q0; }
-  if (!editMode) { enemies.weather = map.weather; enemies.bountyMul = bountyScale(campaignLevel, std::max(0, waves.wave - 1), waves.total()); enemies.update(dt); hero.wave = waves.wave; hero.update(dt, enemies, fx); aide.wave = waves.wave; aide.update(dt, enemies, fx); towers.update(dt, enemies, fx); gameUpdate(dt); if (bot) botStep(dt); }
+  if (!editMode) { enemies.weather = map.weather; enemies.bountyMul = bountyScale(campaignLevel, std::max(0, waves.wave - 1), waves.total()); enemies.update(dt); for (const Enemy& e : enemies.all()) if (const Vector2 q = GetWorldToScreen2D(e.pos, cam); q.x > 0 && q.y > 0 && q.x < GetScreenWidth() && q.y < GetScreenHeight()) meta().seen |= 1u << (int)e.kind;   /* the bestiary opens a foe's page once it is seen */ hero.wave = waves.wave; hero.update(dt, enemies, fx); aide.wave = waves.wave; aide.update(dt, enemies, fx); towers.update(dt, enemies, fx); gameUpdate(dt); if (bot) botStep(dt); }
   if (startFocus == 9 && hero.active) camGoal = hero.pet.on && hero.pet.holdId ? Vector2Lerp(hero.pos, hero.pet.pos, 0.5f) : hero.pos;   // dev: --focus=hero follows it
   if (const char* go = std::getenv("EW_HEROGO"); go && hero.active && !editMode) {   // dev: order the hero to x,y two seconds in
     static bool sent = false; static float wait = 2;
@@ -381,6 +381,7 @@ void WorldScene::update(float dt) {
     if (!sent && (wait -= dt) <= 0 && std::sscanf(go, "%f,%f", &x, &y) == 2) { hero.petOrder({ hero.pos.x + x, hero.pos.y + y }); hero.pet.selected = true; sent = true; }
   }
   if (startDeathTest > -2 && !editMode) {   // dev: every kind in a row, all killed at once; again and again
+    if (static bool baked = false; !baked) { baked = true; bool ch = false; for (int k = 0; k < ENEMY_KINDS; k++) ch |= art.ensureDeaths((EnemyKind)k, 0); if (ch) R.atlas.upload(); }   // their baked deaths
     if ((deathT -= dt) <= 0) {
       const int phase = deathN % 2;
       if (phase == 0) { enemies.showcase(camGoal); enemies.frozenHeal = false; deathT = 0.5f; }
@@ -867,12 +868,18 @@ void WorldScene::renderScene(float alpha) {
       if (towers.onSite(i) >= 0) continue;
       DrawItem s; s.sprite = art.fx.site; s.pos = map.sites[i]; s.depth = depthAt(map.sites[i].y) - 1; s.layer = LAYER_DECAL; R.draw(s);
       if (i == hoverSite || i == menuSite) {
-        DrawItem g; g.sprite = art.fx.siteRing; g.pos = map.sites[i]; g.depth = depthAt(map.sites[i].y) - 0.9f; g.layer = LAYER_DECAL;
+        DrawItem g; g.sprite = art.fx.siteRing; g.pos = map.sites[i]; g.depth = depthAt(map.sites[i].y) - 0.9f; g.layer = LAYER_OVERLAY;   // over trees and grass
         g.tint = { 255, 255, 255, (unsigned char)(170 + 70 * std::sin(view.time * 5)) }; R.draw(g);
       }
     }
     if (selTower >= 0 && selTower < (int)towers.list.size()) {
       DrawItem g; g.sprite = art.fx.siteRing; g.pos = towers.list[selTower].pos; g.depth = depthAt(g.pos.y) - 0.9f; g.layer = LAYER_DECAL; g.scale = 1.15f; R.draw(g);
+    }
+    if (hoverTower >= 0 && hoverTower < (int)towers.list.size()) {   // the hovered tower: a warm light behind it, and its ground lit
+      const Vector2 p = towers.list[hoverTower].pos;
+      R.light({ { p.x, p.y - 14 }, 70, 170, { 1.0f, 0.78f, 0.45f, 1 }, 0.9f + 0.15f * std::sin(view.time * 4), false });
+      DrawItem g; g.sprite = art.fx.siteRing; g.pos = p; g.depth = depthAt(p.y) - 0.9f; g.layer = LAYER_DECAL; g.scale = 1.15f;
+      g.tint = { 255, 255, 255, 150 }; R.draw(g);
     }
   }
   towers.submit(R, art.towers, view.time, view.lightK);
